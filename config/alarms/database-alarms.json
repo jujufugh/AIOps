@@ -1,0 +1,65 @@
+{
+  "alarms": [
+    {
+      "name": "High Database CPU",
+      "namespace": "oci_autonomous_database",
+      "metric_name": "CpuUtilization",
+      "query": "CpuUtilization[5m].mean()",
+      "threshold": 80,
+      "severity": "CRITICAL",
+      "evaluation_period": "10m",
+      "description": "Triggers when Autonomous Database CPU exceeds 80%",
+      "remediation_action": "database-remediation",
+      "remediation_strategy": "enable_autoscaling"
+    },
+    {
+      "name": "High Connection Count",
+      "namespace": "oci_database",
+      "metric_name": "SessionCount",
+      "query": "SessionCount[1m].mean()",
+      "threshold": 90,
+      "severity": "WARNING",
+      "evaluation_period": "5m",
+      "description": "Triggers when database connections exceed 90",
+      "remediation_action": "database-remediation",
+      "remediation_strategy": "connection_cleanup"
+    },
+    {
+      "name": "High Storage Utilization",
+      "namespace": "oci_autonomous_database",
+      "metric_name": "StorageUtilization",
+      "query": "StorageUtilization[5m].mean()",
+      "threshold": 85,
+      "severity": "WARNING",
+      "evaluation_period": "15m",
+      "description": "Triggers when database storage exceeds 85%",
+      "remediation_action": "database-remediation",
+      "remediation_strategy": "enable_storage_autoscaling"
+    },
+    {
+      "name": "Database Unavailable",
+      "namespace": "oci_autonomous_database",
+      "metric_name": "AvailabilityStatus",
+      "query": "AvailabilityStatus[1m].mean()",
+      "threshold": 1,
+      "operator": "less_than",
+      "severity": "CRITICAL",
+      "evaluation_period": "3m",
+      "description": "Triggers when Autonomous Database is unavailable",
+      "remediation_action": "database-remediation",
+      "remediation_strategy": "auto_start"
+    },
+    {
+      "name": "High Query Response Time",
+      "namespace": "oci_autonomous_database",
+      "metric_name": "AverageResponseTime",
+      "query": "AverageResponseTime[5m].mean()",
+      "threshold": 1000,
+      "severity": "WARNING",
+      "evaluation_period": "10m",
+      "description": "Triggers when average query response time exceeds 1 second",
+      "remediation_action": "database-remediation",
+      "remediation_strategy": "performance_investigation"
+    }
+  ]
+}

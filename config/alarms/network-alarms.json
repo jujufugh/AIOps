@@ -1,0 +1,54 @@
+{
+  "alarms": [
+    {
+      "name": "Load Balancer Unhealthy Backends",
+      "namespace": "oci_lbaas",
+      "metric_name": "UnHealthyBackendServers",
+      "query": "UnHealthyBackendServers[1m].mean()",
+      "threshold": 0,
+      "operator": "greater_than",
+      "severity": "WARNING",
+      "evaluation_period": "5m",
+      "description": "Triggers when load balancer has unhealthy backend servers",
+      "remediation_action": "network-remediation",
+      "remediation_strategy": "drain_unhealthy_backends"
+    },
+    {
+      "name": "High VCN Packet Loss",
+      "namespace": "oci_vcn",
+      "metric_name": "PacketLoss",
+      "query": "PacketLoss[5m].mean()",
+      "threshold": 5,
+      "severity": "WARNING",
+      "evaluation_period": "10m",
+      "description": "Triggers when packet loss exceeds 5%",
+      "remediation_action": "network-remediation",
+      "remediation_strategy": "network_investigation"
+    },
+    {
+      "name": "High Network Latency",
+      "namespace": "oci_vcn",
+      "metric_name": "NetworkLatency",
+      "query": "NetworkLatency[5m].mean()",
+      "threshold": 100,
+      "severity": "WARNING",
+      "evaluation_period": "10m",
+      "description": "Triggers when network latency exceeds 100ms",
+      "remediation_action": "network-remediation",
+      "remediation_strategy": "latency_investigation"
+    },
+    {
+      "name": "Security List Misconfiguration",
+      "namespace": "oci_vcn",
+      "metric_name": "SecurityListViolations",
+      "query": "SecurityListViolations[5m].sum()",
+      "threshold": 0,
+      "operator": "greater_than",
+      "severity": "CRITICAL",
+      "evaluation_period": "5m",
+      "description": "Triggers when security list violations are detected",
+      "remediation_action": "network-remediation",
+      "remediation_strategy": "auto_correct_security_rules"
+    }
+  ]
+}

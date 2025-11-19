@@ -1,0 +1,57 @@
+# OCI AIOps - Terraform Variables Example
+# Copy this file to terraform.tfvars and fill in your values
+
+# Required Variables
+tenancy_ocid       = "ocid1.tenancy.oc1..aaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+user_ocid          = "ocid1.user.oc1..aaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+fingerprint        = "xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx"
+private_key_path   = "~/.oci/oci_api_key.pem"
+compartment_ocid   = "ocid1.compartment.oc1..aaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+region             = "us-ashburn-1"
+
+# Optional Variables (uncomment and modify as needed)
+
+# project_name = "aiops"
+# environment  = "prod"
+
+# Streaming Configuration
+# stream_partitions      = 3
+# stream_retention_hours = 24
+
+# Function Configuration
+# function_memory_mb       = 512
+# function_timeout_seconds = 300
+
+# Alarm Thresholds
+# alarm_evaluation_frequency = 5
+# cpu_threshold_percentage   = 80
+# memory_threshold_percentage = 85
+# disk_threshold_percentage   = 90
+
+# Log Analytics
+# log_retention_days = 30
+
+# Notification
+# enable_email_notifications = true
+# notification_email         = "ops-team@example.com"
+
+# Network Configuration
+# vcn_cidr    = "10.0.0.0/16"
+# subnet_cidr = "10.0.1.0/24"
+
+# Remediation Configuration
+# enable_auto_remediation    = true
+# remediation_dry_run        = false
+# max_remediation_attempts   = 3
+
+# Cost Optimization
+# enable_cost_optimization        = true
+# idle_instance_threshold_hours   = 24
+
+# Tags
+# freeform_tags = {
+#   "Project"     = "AIOps"
+#   "ManagedBy"   = "Terraform"
+#   "Environment" = "Production"
+#   "CostCenter"  = "IT-Ops"
+# }

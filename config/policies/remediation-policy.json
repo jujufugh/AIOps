@@ -1,0 +1,142 @@
+{
+  "version": "1.0",
+  "description": "AIOps Remediation Policy Configuration",
+  "global_settings": {
+    "enable_auto_remediation": true,
+    "dry_run_mode": false,
+    "max_remediation_attempts": 3,
+    "remediation_cooldown_minutes": 15,
+    "notification_email": "ops-team@example.com"
+  },
+  "resource_policies": {
+    "compute": {
+      "high_cpu": {
+        "enabled": true,
+        "auto_restart": true,
+        "auto_scale": true,
+        "require_approval": false,
+        "max_scale_factor": 2,
+        "cooldown_minutes": 30
+      },
+      "high_memory": {
+        "enabled": true,
+        "auto_scale": true,
+        "require_approval": false
+      },
+      "high_disk": {
+        "enabled": true,
+        "auto_cleanup": false,
+        "auto_expand": true,
+        "require_approval": true
+      },
+      "instance_down": {
+        "enabled": true,
+        "auto_restart": true,
+        "max_restart_attempts": 3,
+        "require_approval": false
+      }
+    },
+    "database": {
+      "high_cpu": {
+        "enabled": true,
+        "enable_autoscaling": true,
+        "require_approval": false
+      },
+      "high_connections": {
+        "enabled": true,
+        "kill_idle_connections": false,
+        "require_approval": true
+      },
+      "high_storage": {
+        "enabled": true,
+        "enable_storage_autoscaling": true,
+        "require_approval": false
+      },
+      "database_down": {
+        "enabled": true,
+        "auto_start": true,
+        "require_approval": false
+      }
+    },
+    "network": {
+      "unhealthy_backends": {
+        "enabled": true,
+        "auto_drain": true,
+        "require_approval": false
+      },
+      "packet_loss": {
+        "enabled": true,
+        "auto_remediate": false,
+        "require_approval": true
+      },
+      "security_violations": {
+        "enabled": true,
+        "auto_correct": false,
+        "alert_only": true,
+        "require_approval": true
+      }
+    },
+    "cost_optimization": {
+      "idle_instances": {
+        "enabled": true,
+        "auto_shutdown": true,
+        "idle_threshold_hours": 24,
+        "require_approval": false,
+        "protection_tags": ["aiops_cost_protection"]
+      },
+      "unused_volumes": {
+        "enabled": true,
+        "auto_backup_and_delete": true,
+        "age_threshold_days": 30,
+        "require_approval": true
+      },
+      "oversized_instances": {
+        "enabled": false,
+        "auto_downsize": false,
+        "require_approval": true
+      }
+    }
+  },
+  "tag_based_policies": {
+    "aiops_auto_restart": {
+      "description": "Enable automatic restart for tagged resources",
+      "value": "true",
+      "applies_to": ["compute"]
+    },
+    "aiops_auto_scale": {
+      "description": "Enable automatic scaling for tagged resources",
+      "value": "true",
+      "applies_to": ["compute", "database"]
+    },
+    "aiops_cost_protection": {
+      "description": "Protect resource from cost optimization actions",
+      "value": "true",
+      "applies_to": ["compute", "database", "storage"]
+    }
+  },
+  "notification_rules": {
+    "critical_actions": {
+      "channels": ["email", "slack", "pagerduty"],
+      "actions": ["instance_restart", "database_start", "scale_up"]
+    },
+    "warning_actions": {
+      "channels": ["email", "slack"],
+      "actions": ["drain_backends", "cleanup_connections"]
+    },
+    "info_actions": {
+      "channels": ["slack"],
+      "actions": ["cost_optimization", "performance_recommendations"]
+    }
+  },
+  "compliance": {
+    "audit_all_actions": true,
+    "retain_audit_logs_days": 90,
+    "require_change_tickets": false,
+    "approved_remediation_windows": [
+      {
+        "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        "hours": "00:00-23:59"
+      }
+    ]
+  }
+}

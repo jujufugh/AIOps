@@ -1,0 +1,88 @@
+{
+  "log_analytics_queries": [
+    {
+      "name": "Remediation Action Summary",
+      "description": "Summary of all remediation actions taken",
+      "query": "search \"*\" | where 'Log Source' = 'OCI Function Logs' and message like '%remediation%' | stats count by action_type, success | sort by count desc",
+      "time_range": "Last 24 hours",
+      "visualization": "bar_chart"
+    },
+    {
+      "name": "Failed Remediation Actions",
+      "description": "List of failed remediation attempts",
+      "query": "search \"*\" | where 'Log Source' = 'OCI Function Logs' and message like '%remediation%' and success = 'false' | fields timestamp, action_type, resource_id, error_message | sort by timestamp desc",
+      "time_range": "Last 24 hours",
+      "visualization": "table"
+    },
+    {
+      "name": "Top Alarms by Frequency",
+      "description": "Most frequently triggered alarms",
+      "query": "search \"*\" | where 'Log Source' = 'OCI Alarms' | stats count by alarm_name | sort by count desc | head 10",
+      "time_range": "Last 7 days",
+      "visualization": "pie_chart"
+    },
+    {
+      "name": "Resource Restart Frequency",
+      "description": "Instances that are frequently restarted",
+      "query": "search \"*\" | where action_type = 'instance_restart' | stats count by resource_id | where count > 3 | sort by count desc",
+      "time_range": "Last 7 days",
+      "visualization": "table"
+    },
+    {
+      "name": "Cost Optimization Savings",
+      "description": "Estimated savings from cost optimization actions",
+      "query": "search \"*\" | where action_type like '%cost%' | stats sum(estimated_monthly_savings) as total_savings, count as actions_taken",
+      "time_range": "Last 30 days",
+      "visualization": "single_value"
+    },
+    {
+      "name": "Network Issues Timeline",
+      "description": "Timeline of network-related issues",
+      "query": "search \"*\" | where 'Log Source' = 'VCN Flow Logs' and (message like '%packet loss%' or message like '%latency%') | timeseries count by 1h",
+      "time_range": "Last 24 hours",
+      "visualization": "line_chart"
+    },
+    {
+      "name": "Database Performance Issues",
+      "description": "Database performance degradation patterns",
+      "query": "search \"*\" | where namespace = 'oci_autonomous_database' and (metric_name = 'CpuUtilization' or metric_name = 'AverageResponseTime') | fields timestamp, resource_id, metric_name, value | sort by timestamp desc",
+      "time_range": "Last 24 hours",
+      "visualization": "table"
+    },
+    {
+      "name": "Security Violations",
+      "description": "Detected security list violations",
+      "query": "search \"*\" | where action_type = 'security_list_violations_found' | fields timestamp, resource_id, issues | sort by timestamp desc",
+      "time_range": "Last 7 days",
+      "visualization": "table"
+    },
+    {
+      "name": "Auto-Scaling Events",
+      "description": "Automatic scaling actions performed",
+      "query": "search \"*\" | where action_type like '%scale%' | fields timestamp, resource_id, old_shape, new_shape, reason | sort by timestamp desc",
+      "time_range": "Last 7 days",
+      "visualization": "table"
+    },
+    {
+      "name": "Remediation Response Time",
+      "description": "Average time from alarm to remediation",
+      "query": "search \"*\" | where 'Log Source' = 'OCI Function Logs' and message like '%remediation%' | stats avg(response_time_seconds) as avg_response_time",
+      "time_range": "Last 24 hours",
+      "visualization": "single_value"
+    }
+  ],
+  "saved_searches": [
+    {
+      "name": "Critical Alarms",
+      "query": "search \"*\" | where severity = 'CRITICAL' | sort by timestamp desc"
+    },
+    {
+      "name": "Idle Resources",
+      "query": "search \"*\" | where action_type = 'instance_idle_shutdown' | fields timestamp, resource_id, avg_cpu, idle_hours"
+    },
+    {
+      "name": "Audit Trail",
+      "query": "search \"*\" | where 'Log Source' = 'Audit Logs' and message like '%remediation%' | sort by timestamp desc"
+    }
+  ]
+}

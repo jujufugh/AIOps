@@ -1,0 +1,53 @@
+{
+  "alarms": [
+    {
+      "name": "High CPU Utilization",
+      "namespace": "oci_computeagent",
+      "metric_name": "CpuUtilization",
+      "query": "CpuUtilization[1m].mean()",
+      "threshold": 80,
+      "severity": "CRITICAL",
+      "evaluation_period": "5m",
+      "description": "Triggers when CPU utilization exceeds 80% for 5 minutes",
+      "remediation_action": "compute-remediation",
+      "remediation_strategy": "restart_or_scale"
+    },
+    {
+      "name": "High Memory Utilization",
+      "namespace": "oci_computeagent",
+      "metric_name": "MemoryUtilization",
+      "query": "MemoryUtilization[1m].mean()",
+      "threshold": 85,
+      "severity": "CRITICAL",
+      "evaluation_period": "5m",
+      "description": "Triggers when memory utilization exceeds 85% for 5 minutes",
+      "remediation_action": "compute-remediation",
+      "remediation_strategy": "scale_up"
+    },
+    {
+      "name": "High Disk Utilization",
+      "namespace": "oci_computeagent",
+      "metric_name": "DiskUtilization",
+      "query": "DiskUtilization[5m].mean()",
+      "threshold": 90,
+      "severity": "WARNING",
+      "evaluation_period": "10m",
+      "description": "Triggers when disk utilization exceeds 90% for 10 minutes",
+      "remediation_action": "compute-remediation",
+      "remediation_strategy": "cleanup_or_expand"
+    },
+    {
+      "name": "Instance Down",
+      "namespace": "oci_compute_infrastructure_health",
+      "metric_name": "instance_status",
+      "query": "instance_status[1m].mean()",
+      "threshold": 1,
+      "operator": "less_than",
+      "severity": "CRITICAL",
+      "evaluation_period": "2m",
+      "description": "Triggers when instance status is not running",
+      "remediation_action": "compute-remediation",
+      "remediation_strategy": "auto_restart"
+    }
+  ]
+}
