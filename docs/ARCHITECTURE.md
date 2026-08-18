@@ -7,7 +7,8 @@
 > path. ADB/Queue/Object Storage persistence, Log Analytics projections, live
 > OCI evidence queries,
 > separate Functions, and live remediation remain reference-design work. See
-> the README implementation-status matrix.
+> the [local implementation audit](IMPLEMENTATION-AUDIT.md) for the detailed
+> delivery boundary.
 
 The OCI AIOps Framework is an autonomous operations control plane for an
 instrumented OCI workload. It turns correlated operational evidence into a
@@ -307,5 +308,6 @@ payloads never bypass normalization, policy evaluation, or executor controls.
 - [Invoking OCI Functions from OCI services](https://docs.oracle.com/en-us/iaas/Content/Functions/Tasks/functionsintegratingwithother.htm)
 - [OCI Connector Hub](https://docs.oracle.com/en-us/iaas/Content/connector-hub/overview.htm)
 - [OCI Queue](https://docs.oracle.com/en-us/iaas/Content/queue/overview.htm)
+- [Database-first OCI AIOps PRD program](prds/README.md)
 - [ADB-centered persistence decision](adr/0001-adb-centered-persistence.md)
 - [OCTO observability reference platform](https://github.com/adibirzu/octo-observability-demo)

@@ -480,7 +480,7 @@ uses the same contract through its own typed provider adapter.
 - [Runbook](../RUNBOOK.md)
 - [Signal Catalog](../SIGNAL-CATALOG.md)
 - [Source Alignment](../SOURCE-ALIGNMENT.md)
-- [README implementation status](../../README.md#implementation-status)
+- [Local implementation audit](../IMPLEMENTATION-AUDIT.md)
 - [Local approval contract](../../src/oci_aiops_demo/approval.py)
 - [Local planner](../../src/oci_aiops_demo/planner.py)
 - [Local evaluator](../../src/oci_aiops_demo/evaluator.py)

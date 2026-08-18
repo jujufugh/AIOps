@@ -313,7 +313,10 @@ class TerraformFailClosedRED(unittest.TestCase):
         terraform = (ROOT / "infra/terraform/main.tf").read_text()
         variables = (ROOT / "infra/terraform/variables.tf").read_text()
         outputs = (ROOT / "infra/terraform/outputs.tf").read_text()
-        readme = (ROOT / "README.md").read_text().casefold()
+        governance = (
+            ROOT
+            / "docs/prds/04-governed-remediation-and-continuous-verification.md"
+        ).read_text().casefold()
         for resource_type in (
             "oci_functions_application",
             "oci_functions_function",
@@ -329,7 +332,7 @@ class TerraformFailClosedRED(unittest.TestCase):
             "restricted egress",
             "authenticated durable adapters",
         ):
-            self.assertIn(boundary, readme)
+            self.assertIn(boundary, governance)
 
 
 if __name__ == "__main__":

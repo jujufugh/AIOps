@@ -3,8 +3,8 @@
 ## Local implementation evidence
 
 The demo currently implements and tests bounded, side-effect-free local slices
-for PRD01 through PRD05. The project test suite passes with 583 tests. These
-slices do not establish complete PRD conformance and intentionally do not
+for PRD01 through PRD05. These slices do not establish complete PRD conformance
+and intentionally do not
 provision OCI resources, make OCI API calls, or enable workload mutation.
 
 | Area | Local contract evidence | Deployment status |

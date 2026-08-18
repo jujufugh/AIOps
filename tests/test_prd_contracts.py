@@ -147,10 +147,10 @@ class PRDContractTests(unittest.TestCase):
     def test_required_prd_artifacts_exist(self) -> None:
         self.load_prds()
 
-    def test_root_readme_links_to_prd_program(self) -> None:
+    def test_architecture_links_to_prd_program(self) -> None:
         prds = self.load_prds()
-        root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertRegex(root_readme, r"(?i)\]\([^)]*docs/prds/README\.md[^)]*\)")
+        architecture = (ROOT / "docs/ARCHITECTURE.md").read_text(encoding="utf-8")
+        self.assertRegex(architecture, r"(?i)\]\([^)]*prds/README\.md[^)]*\)")
         index = prds["README.md"]
         self.assertRegex(index, r"(?i)database[- ]first")
         for filename in PRD_FILES:
@@ -796,8 +796,29 @@ class PRDContractTests(unittest.TestCase):
         for signal in ("ASM disk group", "CRS or Clusterware", "Exadata cell"):
             self.assertIn(signal, catalog)
 
-    def test_local_demo_limitations_block_live_enablement(self) -> None:
+    def test_customer_readme_keeps_a_concise_safety_boundary(self) -> None:
         root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("deterministic local simulation", root_readme.lower())
+        self.assertIn("never calls an OCI mutation API", root_readme)
+        self.assertRegex(
+            root_readme,
+            r"(?i)\]\(docs/DEPLOYMENT-HANDOFF\.md\)",
+        )
+        for heading in (
+            "## Business Value",
+            "## Quick Start",
+            "## Reference Architecture",
+            "## How to Use This Demo",
+        ):
+            self.assertIn(heading, root_readme)
+        for internal_heading in (
+            "## Demo Storyline",
+            "## Implementation Status",
+            "## Integration Roadmap",
+        ):
+            self.assertNotIn(internal_heading, root_readme)
+
+    def test_detailed_live_enablement_boundaries_remain_in_prd04(self) -> None:
         prds = self.load_prds()
         governance = prds["04-governed-remediation-and-continuous-verification.md"]
         for phrase in (
@@ -809,9 +830,7 @@ class PRDContractTests(unittest.TestCase):
             "authenticated durable adapters",
             "live evidence collectors",
         ):
-            self.assertIn(phrase.lower(), root_readme.lower())
             self.assertIn(phrase.lower(), governance.lower())
-        self.assertRegex(root_readme, r"(?i)live-enablement blockers")
         self.assertRegex(governance, r"(?i)canonical profiles.*300-second")
         self.assertRegex(governance, r"(?i)live OCI evidence adapters are not implemented")
 
