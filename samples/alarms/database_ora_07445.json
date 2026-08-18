@@ -1,0 +1,15 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "demo-db-ora-07445",
+  "title": "Critical database error ORA-07445",
+  "severity": "CRITICAL",
+  "timestamp": "2026-07-10T14:21:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oracle_aiops_demo",
+  "dimensions": {
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "resourceDisplayName": "aiops-demo-db",
+    "databaseName": "AIOPSDB"
+  },
+  "message": "ORA-07445 exception encountered in the database alert log"
+}

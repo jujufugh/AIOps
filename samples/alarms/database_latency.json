@@ -1,0 +1,17 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "ocid1.alarm.oc1..demo-db-latency",
+  "title": "Database response time and SQL wait events elevated",
+  "severity": "WARNING",
+  "timestamp": "2026-07-10T14:18:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oci_database",
+  "query": "SQLResponseTime[5m].mean() > 2000",
+  "metricName": "SQLResponseTime",
+  "dimensions": {
+    "resourceDisplayName": "octo-atp",
+    "databaseName": "OCTOATP",
+    "service": "checkout",
+    "environment": "demo"
+  }
+}

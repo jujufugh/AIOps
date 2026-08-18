@@ -1,0 +1,17 @@
+{
+  "cloudEventsVersion": "0.1",
+  "eventType": "com.oraclecloud.databaseservice.database.critical",
+  "eventID": "demo-db-instance-down",
+  "eventTime": "2026-07-10T14:01:00Z",
+  "source": "Database",
+  "data": {
+    "compartmentId": "ocid1.compartment.oc1..demo",
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "resourceName": "aiops-demo-db",
+    "additionalDetails": {
+      "eventName": "AVAILABILITY.DB_GUEST.CDB_INSTANCE.DOWN",
+      "severity": "CRITICAL",
+      "message": "CDB instance is unexpectedly down"
+    }
+  }
+}

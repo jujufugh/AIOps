@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1500" viewBox="0 0 1600 1500" role="img" aria-labelledby="title desc">
+<title id="title">Simplified OCI AIOps Agent loop</title>
+<desc id="desc">Eight-stage clockwise loop from observing a trusted signal through scoped replay, evidence collection and detection, planning, governance, simulated action, verification, and reporting and return.</desc>
+<defs><marker id="arrow-end" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L9,4 z" fill="context-stroke"/></marker></defs>
+<rect width="1600" height="1500" fill="#f8fafc"/>
+<polyline points="935.759,296.009 1053.15,335.793" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1221.56,446.292 1317.35,635.509" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1317.35,764.491 1221.56,953.708" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1053.15,1064.21 928.259,1106.53" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="671.741,1106.53 546.851,1064.21" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="378.442,953.708 282.649,764.491" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="282.649,635.509 378.442,446.292" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="546.851,335.793 664.241,296.009" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1093.91,447.802 1030,470 570,470 506.091,447.802" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#arrow-end)"/>
+<ellipse cx="800" cy="700" rx="550" ry="450" fill="transparent" stroke="#15803d" stroke-width="5" opacity="0.22"/>
+<rect x="677.5" y="198" width="245" height="104" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="1066.41" y="329.802" width="245" height="104" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="1227.5" y="648" width="245" height="104" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="1066.41" y="966.198" width="245" height="104" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<polygon points="800,1079 915,1150 800,1221 685,1150" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="288.591" y="966.198" width="245" height="104" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="127.5" y="648" width="245" height="104" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="288.591" y="329.802" width="245" height="104" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="550" y="590" width="500" height="150" rx="16" fill="#ecfdf5" stroke="#166534" stroke-width="2" opacity="1"/>
+<rect x="495" y="824" width="610" height="92" rx="16" fill="#fef3c7" stroke="#b45309" stroke-width="2" stroke-dasharray="3 8" opacity="1"/>
+<rect x="125" y="1345" width="1350" height="70" rx="16" fill="#ecfdf5" stroke="#15803d" stroke-width="2" opacity="1"/>
+<text text-anchor="start" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="38" font-weight="400" fill="#172033"><tspan x="55" y="73">OCI AIOps Agent Loop</tspan></text>
+<text text-anchor="start" font-family="Arial, sans-serif" font-size="19" font-weight="400" fill="#475569"><tspan x="55" y="111">A governed cycle from trusted signal to reported outcome</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="17" font-weight="400" fill="#172033"><tspan x="800" y="246.26">1  Observe</tspan><tspan x="800" y="267">Normalize the signal</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="17" font-weight="400" fill="#172033"><tspan x="1188.91" y="378.062">2  Scope &amp; Replay</tspan><tspan x="1188.91" y="398.802">Bind context • deduplicate</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="17" font-weight="400" fill="#172033"><tspan x="1350" y="685.89">3  Collect &amp; Detect</tspan><tspan x="1350" y="706.63">deterministic evidence</tspan><tspan x="1350" y="727.37">classify condition</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="17" font-weight="400" fill="#172033"><tspan x="1188.91" y="1014.46">4  Plan</tspan><tspan x="1188.91" y="1035.2">Choose a safe response</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="14" font-weight="400" fill="#172033"><tspan x="800" y="1129.84">5  Govern</tspan><tspan x="800" y="1146.92">APPROVED</tspan><tspan x="800" y="1164">PENDING_APPROVAL</tspan><tspan x="800" y="1181.08">REJECTED</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="17" font-weight="400" fill="#172033"><tspan x="411.091" y="1004.09">6  Simulate or Hold</tspan><tspan x="411.091" y="1024.83">blocked • awaiting</tspan><tspan x="411.091" y="1045.57">dry-run / executed label</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="17" font-weight="400" fill="#172033"><tspan x="250" y="685.89">7  Verify</tspan><tspan x="250" y="706.63">fresh bound telemetry</tspan><tspan x="250" y="727.37">otherwise unresolved</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="17" font-weight="400" fill="#172033"><tspan x="411.091" y="378.062">8  Report &amp; Return</tspan><tspan x="411.091" y="398.802">report • persist • respond</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="23" font-weight="400" fill="#172033"><tspan x="800" y="659.94">AIOps Agent</tspan><tspan x="800" y="688">orchestrates one safe, bounded run</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#166534"><tspan x="800" y="771">observe  →  detect  →  decide  →  simulate  →  verify  →  report</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#166534"><tspan x="800" y="450">exact scoped match → return</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="800" y="866.7">LOCAL DEMO BOUNDARY</tspan><tspan x="800" y="885">No live OCI collection or mutation • fresh bound telemetry is required to resolve</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#166534"><tspan x="640" y="180">next trusted signal</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#166534"><tspan x="800" y="1383">Function replay is process-local and TTL-bound • CLI has no replay store • the next signal starts a new run</tspan></text>
+</svg>

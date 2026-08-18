@@ -1,0 +1,15 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "demo-db-listener-connection",
+  "title": "Application connection failure ORA-12514",
+  "severity": "CRITICAL",
+  "timestamp": "2026-07-10T14:19:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oracle_aiops_demo",
+  "dimensions": {
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "resourceDisplayName": "aiops-demo-db",
+    "service": "checkout"
+  },
+  "message": "TNS listener does not currently know of the requested service"
+}

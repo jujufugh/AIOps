@@ -1,0 +1,15 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "demo-db-file-scattered-read",
+  "title": "db file scattered read latency above baseline",
+  "severity": "WARNING",
+  "timestamp": "2026-07-10T14:15:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oracle_aiops_demo",
+  "metricName": "DatabaseWaitLatency",
+  "dimensions": {
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "waitEvent": "db file scattered read",
+    "databaseName": "AIOPSDB"
+  }
+}

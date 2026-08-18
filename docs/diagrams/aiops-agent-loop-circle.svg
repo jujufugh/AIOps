@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1720" viewBox="0 0 1900 1720" role="img" aria-labelledby="title desc">
+<title id="title">OCI AIOps Agent circular workflow loop</title>
+<desc id="desc">Clockwise circular diagram of the currently wired local AIOps agent workflow, including exact replay, policy outcomes, verification, reporting, and the fail-closed local boundary.</desc>
+<defs><marker id="arrow-end" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L9,4 z" fill="context-stroke"/></marker></defs>
+<rect width="1900" height="1720" fill="#f8fafc"/>
+<polyline points="1450,48 1535,48" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1450,82 1535,82" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#arrow-end)"/>
+<polyline points="1089.26,338.253 1160.74,352.754" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1380.89,442.25 1475.33,513.756" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1579.33,640.312 1626.89,774.688" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1626.89,905.312 1579.33,1039.69" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1475.33,1166.24 1380.89,1237.75" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1160.74,1327.25 1071.76,1345.3" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="828.24,1345.3 739.26,1327.25" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="519.112,1237.75 424.67,1166.24" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="320.668,1039.69 273.114,905.312" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="273.114,774.688 320.668,640.312" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="424.67,513.756 519.112,442.25" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="739.26,352.754 810.74,338.253" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-end)"/>
+<polyline points="1200,453.007 1160,505 740,505 700,453.007" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#arrow-end)"/>
+<ellipse cx="950" cy="840" rx="700" ry="530" fill="transparent" stroke="#15803d" stroke-width="5" opacity="0.24"/>
+<rect x="822.5" y="256" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="1172.5" y="327.007" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="1428.72" y="521" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="1522.5" y="786" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="1428.72" y="1051" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="1172.5" y="1244.99" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<polygon points="950,1299 1060,1370 950,1441 840,1370" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="472.5" y="1244.99" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="216.282" y="1051" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="122.5" y="786" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="216.282" y="521" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="472.5" y="327.007" width="255" height="108" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="2" opacity="1"/>
+<rect x="665" y="705" width="570" height="170" rx="16" fill="#ecfdf5" stroke="#166534" stroke-width="2" opacity="1"/>
+<rect x="625" y="945" width="650" height="100" rx="16" fill="#fef3c7" stroke="#b45309" stroke-width="2" stroke-dasharray="3 8" opacity="1"/>
+<rect x="60" y="1585" width="1780" height="68" rx="16" fill="#ecfdf5" stroke="#15803d" stroke-width="2" opacity="1"/>
+<text text-anchor="start" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="34" font-weight="400" fill="#172033"><tspan x="60" y="64">OCI AIOps Agent Loop — Currently Wired Local Workflow</tspan></text>
+<text text-anchor="start" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#475569"><tspan x="60" y="99">Clockwise path. One invocation is bounded; the loop closes when the next trusted signal starts a new run.</tspan></text>
+<text text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#475569"><tspan x="1550" y="49">invoked local path</tspan></text>
+<text text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#475569"><tspan x="1550" y="83">exact replay shortcut</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="950" y="297.55">1  Normalize</tspan><tspan x="950" y="315.85">AlarmPayload.from_dict</tspan><tspan x="950" y="334.15">trusted event payload</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="1300" y="368.557">2  Scope + replay</tspan><tspan x="1300" y="386.857">get / reserve / fence</tspan><tspan x="1300" y="405.157">Function store only</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="1556.22" y="562.55">3  Collect evidence</tspan><tspan x="1556.22" y="580.85">EvidenceCollector</tspan><tspan x="1556.22" y="599.15">deterministic fixtures</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="1650" y="827.55">4  Detect</tspan><tspan x="1650" y="845.85">Detector.classify</tspan><tspan x="1650" y="864.15">signal + severity</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="1556.22" y="1092.55">5  Plan</tspan><tspan x="1556.22" y="1110.85">Planner.create_plan</tspan><tspan x="1556.22" y="1129.15">read-only / mutation-shaped</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="1300" y="1286.54">6  Evaluate</tspan><tspan x="1300" y="1304.84">Evaluator.evaluate</tspan><tspan x="1300" y="1323.14">policy + confidence</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="14" font-weight="400" fill="#172033"><tspan x="950" y="1349.84">Policy state</tspan><tspan x="950" y="1366.92">APPROVED</tspan><tspan x="950" y="1384">PENDING_APPROVAL</tspan><tspan x="950" y="1401.08">REJECTED</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="600" y="1286.54">7  Execute</tspan><tspan x="600" y="1304.84">blocked / awaiting / dry-run</tspan><tspan x="600" y="1323.14">NO OCI mutation adapter</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="343.782" y="1092.55">8  Verify</tspan><tspan x="343.782" y="1110.85">Verifier.verify</tspan><tspan x="343.782" y="1129.15">fresh bound telemetry required</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="250" y="827.55">9  Report</tspan><tspan x="250" y="845.85">Reporter.create_report</tspan><tspan x="250" y="864.15">incident ID + RCA</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="343.782" y="562.55">10  Assemble + persist</tspan><tspan x="343.782" y="580.85">WorkflowResult</tspan><tspan x="343.782" y="599.15">store.put when configured</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="15" font-weight="400" fill="#172033"><tspan x="600" y="368.557">11  Return response</tspan><tspan x="600" y="386.857">Function: redacted JSON</tspan><tspan x="600" y="405.157">CLI: printed JSON</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#166534"><tspan x="950" y="486">existing exact scoped result → replay=True → return stored result</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="20" font-weight="400" fill="#172033"><tspan x="950" y="773.4">AIOpsOrchestrator.run_with_status</tspan><tspan x="950" y="797.8">coordinates one bounded workflow</tspan><tspan x="950" y="822.2">and returns one WorkflowResult</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#166534"><tspan x="950" y="911">observe  →  reason  →  decide  →  act  →  verify  →  learn</tspan></text>
+<text text-anchor="middle" font-family="Virgil, &#x27;Comic Sans MS&#x27;, sans-serif" font-size="14" font-weight="400" fill="#172033"><tspan x="950" y="983.38">FAIL-CLOSED LOCAL BOUNDARY</tspan><tspan x="950" y="1000.46">No live collector • no workload mutation</tspan><tspan x="950" y="1017.54">blocked, dry-run, diagnostics, or unbound telemetry remain unresolved</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#166534"><tspan x="800" y="240">next trusted signal</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#475569"><tspan x="970" y="1504">all policy states produce an executor outcome</tspan></text>
+<text text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#166534"><tspan x="950" y="1619">CURRENT IMPLEMENTATION • Function replay is process-local and TTL-bound. CLI has no replay store. Execution labels are simulated; verification needs fresh bound telemetry.</tspan></text>
+</svg>

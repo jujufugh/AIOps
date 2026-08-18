@@ -1,0 +1,17 @@
+{
+  "cloudEventsVersion": "0.1",
+  "eventType": "com.oraclecloud.databaseservice.database.critical",
+  "eventID": "demo-db-archiver-hang",
+  "eventTime": "2026-07-10T14:02:00Z",
+  "source": "Database",
+  "data": {
+    "compartmentId": "ocid1.compartment.oc1..demo",
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "resourceName": "aiops-demo-db",
+    "additionalDetails": {
+      "eventName": "HEALTH.DB_CLUSTER.CDB.ARCHIVER_HANG",
+      "severity": "CRITICAL",
+      "message": "CDB cannot archive redo fast enough"
+    }
+  }
+}

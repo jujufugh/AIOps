@@ -1,0 +1,15 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "demo-db-ora-00600",
+  "title": "Critical database error ORA-00600",
+  "severity": "CRITICAL",
+  "timestamp": "2026-07-10T14:20:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oracle_aiops_demo",
+  "dimensions": {
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "resourceDisplayName": "aiops-demo-db",
+    "databaseName": "AIOPSDB"
+  },
+  "message": "ORA-00600 internal error detected in the database alert log"
+}

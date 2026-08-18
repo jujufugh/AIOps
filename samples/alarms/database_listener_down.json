@@ -1,0 +1,17 @@
+{
+  "cloudEventsVersion": "0.1",
+  "eventType": "com.oraclecloud.databaseservice.database.critical",
+  "eventID": "demo-db-listener-down",
+  "eventTime": "2026-07-10T14:00:00Z",
+  "source": "Database",
+  "data": {
+    "compartmentId": "ocid1.compartment.oc1..demo",
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "resourceName": "aiops-demo-db",
+    "additionalDetails": {
+      "eventName": "AVAILABILITY.DB_GUEST.CLIENT_LISTENER.DOWN",
+      "severity": "CRITICAL",
+      "message": "Client listener is unexpectedly down"
+    }
+  }
+}

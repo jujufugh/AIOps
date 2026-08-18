@@ -1,0 +1,15 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "demo-db-file-sequential-read",
+  "title": "db file sequential read latency above baseline",
+  "severity": "WARNING",
+  "timestamp": "2026-07-10T14:16:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oracle_aiops_demo",
+  "metricName": "DatabaseWaitLatency",
+  "dimensions": {
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "waitEvent": "db file sequential read",
+    "databaseName": "AIOPSDB"
+  }
+}

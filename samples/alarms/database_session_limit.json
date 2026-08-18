@@ -1,0 +1,14 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "demo-db-session-limit",
+  "title": "Database session limit utilization critical ORA-00018",
+  "severity": "CRITICAL",
+  "timestamp": "2026-07-10T14:23:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oracle_aiops_demo",
+  "metricName": "SessionLimitUtilization",
+  "dimensions": {
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "databaseName": "AIOPSDB"
+  }
+}

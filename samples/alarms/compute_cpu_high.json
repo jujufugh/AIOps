@@ -1,0 +1,17 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "ocid1.alarm.oc1..demo-cpu-high",
+  "title": "Compute CPU utilization over threshold",
+  "severity": "CRITICAL",
+  "timestamp": "2026-07-10T14:10:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oci_computeagent",
+  "query": "CpuUtilization[1m].mean() > 85",
+  "metricName": "CpuUtilization",
+  "dimensions": {
+    "resourceDisplayName": "octo-shop-web-1",
+    "resourceId": "ocid1.instance.oc1..demo",
+    "service": "octo-drone-shop",
+    "environment": "demo"
+  }
+}

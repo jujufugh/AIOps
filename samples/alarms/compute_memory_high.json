@@ -1,0 +1,17 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "ocid1.alarm.oc1..demo-memory-high",
+  "title": "Compute memory utilization over threshold",
+  "severity": "CRITICAL",
+  "timestamp": "2026-07-10T14:11:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oci_computeagent",
+  "query": "MemoryUtilization[1m].mean() > 90",
+  "metricName": "MemoryUtilization",
+  "dimensions": {
+    "resourceDisplayName": "octo-shop-web-1",
+    "resourceId": "ocid1.instance.oc1..demo",
+    "service": "octo-drone-shop",
+    "environment": "demo"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "OK_TO_FIRING",
+  "id": "demo-db-buffer-busy-waits",
+  "title": "buffer busy waits above workload baseline",
+  "severity": "WARNING",
+  "timestamp": "2026-07-10T14:12:00Z",
+  "compartmentId": "ocid1.compartment.oc1..demo",
+  "namespace": "oracle_aiops_demo",
+  "metricName": "DatabaseWaitTime",
+  "dimensions": {
+    "resourceId": "ocid1.database.oc1.iad.demo",
+    "waitEvent": "buffer busy waits",
+    "databaseName": "AIOPSDB"
+  }
+}
