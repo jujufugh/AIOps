@@ -18,7 +18,11 @@ sys.path.insert(0, str(FUNCTION_ROOT))
 
 from oci_aiops_demo.orchestrator import AIOpsOrchestrator  # noqa: E402
 from oci_aiops_demo.ingress import IngressValidationError, validate_event_payload  # noqa: E402
-from oci_aiops_demo.state import LocalScopeProvider, ScopedWorkflowStore  # noqa: E402
+from oci_aiops_demo.state import (  # noqa: E402
+    LocalScopeProvider,
+    ScopedWorkflowStore,
+    has_complete_conditional_workflow_backend,
+)
 from oci_aiops_demo.safety import redact_value  # noqa: E402
 
 
@@ -149,8 +153,7 @@ def _production_adapters_available(*, durable_backend=None, scope_provider=None)
     # the complete conditional port and an authenticated scope provider.
     if durable_backend is None or scope_provider is None:
         return False
-    required = ("conditional_reserve", "conditional_get", "conditional_renew", "conditional_put", "conditional_release")
-    if any(not callable(getattr(durable_backend, name, None)) for name in required):
+    if not has_complete_conditional_workflow_backend(durable_backend):
         return False
     return bool(getattr(scope_provider, "authenticated", False))
 

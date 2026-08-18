@@ -18,6 +18,15 @@ work. Post-incident capability groups recurring incidents and related
 diagnostic evidence into a versioned problem record, proposes causal
 hypotheses and prevention work, and verifies the result after mitigation.
 
+The target storage boundary uses the existing Oracle Autonomous Database
+(ADB) as the sole authoritative transactional store for problem records,
+lifecycle, recurrence decisions, feedback versions, idempotency, and the
+transactional outbox. Object Storage holds immutable large evidence/artifacts
+whose references and digests are stored in ADB. Log Analytics supplies
+searchable operational evidence and receives post-commit audit projections;
+it does not own problem, lifecycle, idempotency, or outbox state. Live adapters
+remain target-only.
+
 The system must preserve the distinction between an operational incident and
 a problem. Current Database Management health, OCI Monitoring alarms, OCI
 Events, application symptoms, and Log Analytics detections may participate in
@@ -40,8 +49,9 @@ generated daily or weekly. Neither source is an immediate outage trigger.
 - Prevent unsafe automation by requiring corroboration, human review, explicit
   versioning, and canary validation for detector, threshold, policy, and
   runbook changes.
-- Preserve a durable problem history that can be searched, linked to incidents,
-  audited, and used to measure recurrence reduction.
+- Preserve an ADB-authoritative durable problem history that can be searched
+  transactionally, linked to incidents, projected to Log Analytics for
+  operational/audit search, and used to measure recurrence reduction.
 
 ## Personas
 
@@ -127,7 +137,7 @@ generated daily or weekly. Neither source is an immediate outage trigger.
   changes, invalidation storms, cursor-sharing findings, actionable insights,
   AWR Hub, ADDM Spotlight, Log Analytics recurrence signatures, Database
   Management history, incident history, changes, and RCA evidence.
-- A durable, versioned ProblemRecord repository and lifecycle:
+- An ADB-authoritative, durable, versioned ProblemRecord repository and lifecycle:
   `candidate`, `reviewed`, `accepted`, `scheduled`, `mitigated`, and `rejected`.
 - Recurrence grouping, causal confidence, counterevidence, known-error
   tracking, remediation/prevention recommendations, ownership, SLOs, linked
@@ -156,25 +166,27 @@ generated daily or weekly. Neither source is an immediate outage trigger.
 
 | ID | Requirement |
 | --- | --- |
-| PRD05-REQ-001 | The system MUST represent proactive findings separately from operational incidents and MUST classify Ops Insights forecasts, SQL Insights, actionable insights, AWR Hub, and ADDM Spotlight as delayed or historical evidence according to their source timing. It MUST NOT open an immediate outage incident or execute an outage response from those sources alone. |
-| PRD05-REQ-002 | The live Ops Insights adapter MUST be target-only, versioned, idempotent, least-privilege, and freshness-aware. For each target it MUST capture resource identity, metric/resource type, value, threshold policy, forecast model, forecast horizon, `exceededForecastWindow`, source time, ingest time, `DataFlowDelayInHrs`, `MetricCollectionErrors`, collection status, and evidence references. Unsupported or unavailable targets MUST be marked explicitly. |
+| PRD05-REQ-001 | The system MUST represent proactive findings separately from operational incidents and MUST classify Ops Insights forecasts, SQL Insights, actionable insights, AWR Hub, and ADDM Spotlight as delayed or historical evidence according to their source timing. It MUST retain the authoritative classification and evidence reference in ADB; searchable Log Analytics evidence remains non-authoritative. It MUST NOT open an immediate outage incident or execute an outage response from those sources alone. |
+| PRD05-REQ-002 | The live Ops Insights adapter MUST be target-only, versioned, idempotent, least-privilege, and freshness-aware. It MUST commit source receipt/idempotency state and its transactional outbox entry atomically in ADB; Queue/Streaming delivery and Log Analytics events MUST NOT decide idempotency. For each target it MUST capture resource identity, metric/resource type, value, threshold policy, forecast model, forecast horizon, `exceededForecastWindow`, source time, ingest time, `DataFlowDelayInHrs`, `MetricCollectionErrors`, collection status, and evidence references. Unsupported or unavailable targets MUST be marked explicitly. |
 | PRD05-REQ-003 | Forecast evaluation MUST support CPU, storage, memory, and I/O where exposed, and MUST include Exadata IOPS and throughput. It MUST require a configured planning horizon, validated freshness, a workload or business-impact context, and corroborating current or historical evidence before creating an actionable recommendation. No single forecast may authorize a plan change, resize, capacity purchase, storage operation, or other capacity action. |
 | PRD05-REQ-004 | The system MUST ingest and normalize SQL Insights findings for degrading SQL, degraded plan changes, invalidation storms, cursor-sharing issues, SQL ID, plan hash, collection interval, database identity, impact, and source freshness. Because collection is every 30 minutes and presentation is daily, these findings MUST be labeled historical and MUST require corroboration before a problem recommendation or any proposed SQL action. |
 | PRD05-REQ-005 | The system MUST support daily and weekly actionable insights, including new highs, big changes, degrading SQL, degraded plan changes, invalidation storms, and cursor-sharing findings. It MUST preserve the report frequency and generation time, treat the report as a review input rather than an immediate trigger, and link each finding to the underlying Ops Insights or SQL evidence. |
-| PRD05-REQ-006 | The system MUST provide a durable ProblemRecord repository with immutable versions and these required fields: `schemaVersion`, `problemId`, `recordVersion`, `status`, `title`, `resourceScope`, `service`, `recurrenceSignature`, `recurrenceSignatureVersion`, `impact`, `firstSeen`, `lastSeen`, `linkedIncidentIds`, `evidenceRefs`, `causalHypothesis`, `causalConfidence`, `counterevidence`, `knownError`, `remediationRecommendations`, `preventionRecommendations`, `owner`, `slo`, `reviewDueAt`, `scheduledChangeRefs`, `verification`, `createdBy`, `reviewedBy`, `approvedAt`, and `policyVersions`. `schemaVersion` governs contract compatibility; `recordVersion` governs immutable revisions of one problem instance. |
-| PRD05-REQ-007 | Problem lifecycle transitions MUST be constrained to `candidate`, `reviewed`, `accepted`, `scheduled`, `mitigated`, and `rejected`. Each transition MUST record actor, timestamp, reason, evidence delta, and record version. `accepted` MUST require human review; `scheduled` MUST include an owner and approved change or work reference; `mitigated` MUST include verification; `rejected` MUST preserve the reason and allow later reconsideration without overwriting history. |
-| PRD05-REQ-008 | Recurrence correlation MUST use a versioned signature composed from bounded, approved dimensions such as resource/database identity, normalized error or pattern family, component, SQL ID or plan hash where applicable, impact class, and time semantics. It MUST retain merge and non-merge decisions, occurrence count, signature version, and counterexamples. Similar text, one incident, one SQL finding, or one forecast MUST NOT establish recurrence or root cause alone. |
+| PRD05-REQ-006 | The system MUST provide an ADB-authoritative durable ProblemRecord repository with immutable versions and these required fields: `schemaVersion`, `problemId`, `recordVersion`, `status`, `title`, `resourceScope`, `service`, `recurrenceSignature`, `recurrenceSignatureVersion`, `impact`, `firstSeen`, `lastSeen`, `linkedIncidentIds`, `evidenceRefs`, `causalHypothesis`, `causalConfidence`, `counterevidence`, `knownError`, `remediationRecommendations`, `preventionRecommendations`, `owner`, `slo`, `reviewDueAt`, `scheduledChangeRefs`, `verification`, `createdBy`, `reviewedBy`, `approvedAt`, and `policyVersions`. `schemaVersion` governs contract compatibility; `recordVersion` governs immutable revisions of one problem instance. Large immutable evidence belongs in Object Storage with references/digests in ADB. |
+| PRD05-REQ-007 | Problem lifecycle transitions MUST be constrained to `candidate`, `reviewed`, `accepted`, `scheduled`, `mitigated`, and `rejected`. Each transition and its outbox entry MUST commit atomically in ADB and record actor, timestamp, reason, evidence delta, and record version. `accepted` MUST require human review; `scheduled` MUST include an owner and approved change or work reference; `mitigated` MUST include verification; `rejected` MUST preserve the reason and allow later reconsideration without overwriting history. Log Analytics may receive a searchable lifecycle audit projection but cannot advance lifecycle state. |
+| PRD05-REQ-008 | Recurrence correlation MUST use a versioned signature composed from bounded, approved dimensions such as resource/database identity, normalized error or pattern family, component, SQL ID or plan hash where applicable, impact class, and time semantics. It MUST retain authoritative merge and non-merge decisions, occurrence count, signature version, and counterexamples in ADB. Log Analytics recurrence signatures are searchable evidence inputs only and MUST NOT become merge, lifecycle, or idempotency authority. Similar text, one incident, one SQL finding, or one forecast MUST NOT establish recurrence or root cause alone. |
 | PRD05-REQ-009 | RCA output MUST include a confidence level and explanation tied to independent evidence, causal ordering, source freshness, and impact alignment. It MUST distinguish evidence that supports the hypothesis from counterevidence, identify missing evidence, state licensing or access limitations, and preserve competing hypotheses when confidence is not sufficient. A source gap MUST NOT be interpreted as proof that the hypothesis is true or false. |
-| PRD05-REQ-010 | AWR Hub and ADDM Spotlight adapters MUST preserve the 25-month AWR Hub source-snapshot retention statement and MUST check ADDM Diagnostics Pack licensing, supported target type, database/version gates, collection user/grants, and required configuration before using ADDM evidence. When a prerequisite is absent, the record MUST show `unavailable` or `not_eligible`, the reason, and an alternative evidence path; it MUST NOT fabricate an ADDM finding. |
-| PRD05-REQ-011 | Feedback MUST be captured by a curator as a proposed version of a detector, recurrence rule, runbook, threshold, or policy. Feedback MUST NOT auto-promote or self-modify production. Promotion MUST require human review, replay tests including negative and counterevidence cases, bounded canary validation, explicit versioning, approval, and a tested rollback path. |
-| PRD05-REQ-012 | The implementation MUST enforce data minimization and operational resilience: raw SQL text, credentials, secrets, full log bodies, trace contents, and diagnostic packages MUST remain outside the ProblemRecord unless an approved controlled evidence reference is used. It MUST handle stale forecasts, collection failure, false recurrence merges, licensing absence, model drift, adapter timeout, duplicate delivery, unavailable source, policy rollback, and repository failure without claiming certainty or losing the audit trail. Unit, integration, replay, negative, governance, and rollback tests MUST cover these cases. |
+| PRD05-REQ-010 | AWR Hub and ADDM Spotlight adapters MUST preserve the 25-month AWR Hub source-snapshot retention statement and MUST check ADDM Diagnostics Pack licensing, supported target type, database/version gates, collection user/grants, and required configuration before using ADDM evidence. ADB MUST retain the authoritative eligibility result and evidence reference; any immutable large exported report belongs in Object Storage. When a prerequisite is absent, the record MUST show `unavailable` or `not_eligible`, the reason, and an alternative evidence path; it MUST NOT fabricate an ADDM finding. |
+| PRD05-REQ-011 | Feedback MUST be captured by a curator as an ADB-authoritative proposed version of a detector, recurrence rule, runbook, threshold, or policy. Feedback MUST NOT auto-promote or self-modify production. Promotion MUST require human review, replay tests including negative and counterevidence cases, bounded canary validation, explicit versioning, approval, and a tested rollback path. Searchable Log Analytics review/audit events are post-commit projections only. |
+| PRD05-REQ-012 | The implementation MUST enforce data minimization and operational resilience: raw SQL text, credentials, secrets, full log bodies, trace contents, and diagnostic packages MUST remain outside the ProblemRecord unless an approved controlled evidence reference is used. Large immutable controlled evidence MUST reside in Object Storage with references/digests in ADB; operational/audit events MAY be projected to Log Analytics after commit. It MUST handle stale forecasts, collection failure, false recurrence merges, licensing absence, model drift, adapter timeout, duplicate delivery, unavailable source, policy rollback, repository failure, Object Storage failure, and Log Analytics projection delay/failure without claiming certainty, losing the ADB-authoritative audit trail, or treating a projection as state. Unit, integration, replay, negative, governance, and rollback tests MUST cover these cases. |
 
 ## Interfaces
 
 ### ProblemRecord contract
 
-The durable repository stores a versioned record similar to the following
-logical shape. Evidence is referenced, not copied into the record.
+The ADB-authoritative durable repository stores a versioned record similar to
+the following logical shape. Evidence is referenced, not copied into the
+record. Any large immutable evidence object resides in Object Storage, and ADB
+stores its digest-bound reference and access/retention metadata.
 
 ```json
 {
@@ -219,9 +231,13 @@ for each immutable revision of one `problemId`; it is not a schema version.
 
 ### Evidence interface
 
-Every evidence reference MUST identify source, adapter/query or rule version,
+Every evidence reference MUST be authoritative in ADB and identify source,
+adapter/query or rule version,
 resource identity, event or observation time, ingest time, freshness status,
-access classification, and a bounded locator. Supported evidence adapters
+access classification, object/query digest where applicable, and a bounded
+locator. Full operational log bodies may remain in access-controlled Log
+Analytics; immutable large exported evidence resides in Object Storage.
+Supported evidence adapters
 include:
 
 - Ops Insights forecast, `DataFlowDelayInHrs`, and `MetricCollectionErrors`
@@ -240,11 +256,13 @@ include:
 ### Integration boundaries
 
 The problem manager consumes normalized incident records and historical
-evidence through read-only adapters and writes only to the durable problem
-repository, review queue, and audit log. Change, ticket, notification, and
+evidence through read-only adapters and writes authoritative problem/review
+state plus the transactional outbox atomically to ADB. Queue is a
+transport-only review channel, and Log Analytics receives searchable
+operational/audit projections after the ADB commit. Change, ticket, notification, and
 runbook systems receive approved references or requests; they do not receive
 an unreviewed mutation command. The feedback curator writes proposed versions
-to a review store. A separate human-controlled promotion boundary publishes
+to the ADB review repository. A separate human-controlled promotion boundary publishes
 approved versions to production.
 
 ### Implementation status
@@ -253,9 +271,9 @@ approved versions to production.
 | --- | --- |
 | Local incident reporter with RCA-style hypothesis and problem-management recommendation | Implemented in `src/oci_aiops_demo/reporter.py`; output is local workflow reporting and is not a durable problem repository |
 | Forecast eligibility gate | Implemented as a deterministic local contract in `forecast_evaluation.py`; stale or incomplete forecasts become observability gaps and never authorize an action |
-| Authenticated forecast-to-problem composition | Implemented locally in `predictive_reliability_pipeline.py`. It requires independently purpose-authenticated and ledger-committed forecast, policy-bound independent corroboration (Database Management history in the tested fixture), and two distinct closed-incident artifacts; validates exact scope, freshness, threshold coherence, impact, and recurrence; supports CPU, storage, memory, I/O, Exadata IOPS, and Exadata throughput; creates one immutable non-incident candidate; and preserves current reviewed lifecycle state on semantic replay. The local HMAC identities and in-memory commitment ledgers are not production identities or durable service state |
-| ProblemRecord contract and repository port | Implemented locally with bounded versioned records, hostile-history validation, compare-and-append semantics, exact one-time lifecycle capabilities, scheduled owner/change references, and verified mitigation evidence. Concrete backends exist only in local tests; no production durable repository is included |
-| Feedback promotion gate | Implemented locally in `feedback_governance.py`; it requires caller-supplied human-review, replay, negative-case, canary, approval, and rollback outcomes before returning promotion eligibility. It does not authenticate those outcomes or execute review, canary, publication, or rollback workflows. No production curator, store, or publisher is implemented |
+| Authenticated forecast-to-problem composition | Implemented locally in `predictive_reliability_pipeline.py`. It requires independently purpose-authenticated and ledger-committed forecast, policy-bound independent corroboration (Database Management history in the tested fixture), and two distinct closed-incident artifacts; validates exact scope, freshness, threshold coherence, impact, and recurrence; supports CPU, storage, memory, I/O, Exadata IOPS, and Exadata throughput; creates one immutable non-incident candidate; and preserves current reviewed lifecycle state on semantic replay. The local HMAC identities and in-memory commitment ledgers are not production identities or ADB-authoritative durable state |
+| ProblemRecord contract and repository port | Implemented locally with bounded versioned records, hostile-history validation, compare-and-append semantics, exact one-time lifecycle capabilities, scheduled owner/change references, and verified mitigation evidence. Concrete backends exist only in local tests; no production ADB repository/outbox or Object Storage/Log Analytics adapter is included |
+| Feedback promotion gate | Implemented locally in `feedback_governance.py`; it requires caller-supplied human-review, replay, negative-case, canary, approval, and rollback outcomes before returning promotion eligibility. It does not authenticate those outcomes or execute review, canary, publication, or rollback workflows. No production ADB curator/review repository/outbox or Log Analytics publisher is implemented |
 | Live predictive and historical adapters | Target-only; this PRD defines Ops Insights, Database Management history, SQL Insights, actionable insights, AWR Hub, and ADDM Spotlight adapter contracts and does not claim live OCI service calls are implemented |
 
 ## Failure modes
@@ -271,7 +289,7 @@ approved versions to production.
 | Model drift or implausible forecast | Detect forecast instability, threshold/model version change, missing training history, or unexplained residual error; lower confidence and require human review before policy use. |
 | One forecast or SQL finding requests an action | Reject the autonomous action, retain the finding as evidence, and require independent corroboration, impact, owner, change approval, and canary validation. |
 | Data minimization or redaction failure | Fail closed for publication, quarantine the payload, record a bounded security error, and preserve only a controlled evidence reference. |
-| Repository unavailable or duplicate delivery | Retry idempotently, preserve an outbox/audit record, and never execute a downstream action without a durable accepted state. |
+| ADB repository unavailable or duplicate delivery | Retry against ADB idempotently. Commit the accepted state and transactional outbox atomically in ADB, then publish to Queue and Log Analytics. Never use Queue, Object Storage, or Log Analytics as the outbox/state authority, and never execute a downstream action without the durable ADB-accepted state. |
 | Proposed rule, runbook, threshold, or policy is unsafe | Keep the proposal unpromoted, record reviewer rationale, and roll back any canary version to the last approved version using the tested rollback procedure. |
 | Verification window cannot be observed | Keep the problem `scheduled` or `accepted`, record missing evidence and telemetry health, and do not mark it `mitigated`. |
 
@@ -279,26 +297,30 @@ approved versions to production.
 
 | ID | Acceptance criterion |
 | --- | --- |
-| PRD05-AC-001 | A replay demonstrates that an Ops Insights forecast, SQL Insights finding, actionable insight, AWR Hub observation, or ADDM finding is stored as delayed/historical evidence and cannot open an immediate outage incident or execute an action without an immediate incident source and required approval. |
-| PRD05-AC-002 | A target-only Ops Insights adapter records `DaysToReachHighUtilization` and `DaysToReachLowUtilization` with CPU, storage, memory, and supported I/O dimensions, including Exadata IOPS and throughput, plus `DataFlowDelayInHrs`, `MetricCollectionErrors`, freshness, threshold/model, and `exceededForecastWindow`; duplicate deliveries are idempotent and unsupported targets are explicit. |
+| PRD05-AC-001 | A replay demonstrates that an Ops Insights forecast, SQL Insights finding, actionable insight, AWR Hub observation, or ADDM finding is stored as ADB-referenced delayed/historical evidence and cannot open an immediate outage incident or execute an action without an immediate incident source and required approval. |
+| PRD05-AC-002 | A target-only Ops Insights adapter records `DaysToReachHighUtilization` and `DaysToReachLowUtilization` with CPU, storage, memory, and supported I/O dimensions, including Exadata IOPS and throughput, plus `DataFlowDelayInHrs`, `MetricCollectionErrors`, freshness, threshold/model, and `exceededForecastWindow`; duplicate deliveries return the ADB-authoritative idempotency result and one outbox entry, and unsupported targets are explicit. |
 | PRD05-AC-003 | Controlled fixtures show that one forecast cannot produce a plan change, resize, capacity action, or storage operation, while a reviewed recommendation with valid freshness, corroborating evidence, impact, owner, and approved change reference can enter the scheduling workflow. |
 | PRD05-AC-004 | SQL Insights fixtures collected at 30-minute intervals produce daily historical findings for degradation, degraded plan changes, invalidation storms, and cursor-sharing issues; the record preserves SQL ID/plan context and rejects immediate outage handling from the finding alone. |
 | PRD05-AC-005 | Daily and weekly actionable insight fixtures preserve frequency, generation time, scope, insight type, underlying evidence references, and report freshness; absence or delay is distinguishable from a true zero-result report. |
-| PRD05-AC-006 | A ProblemRecord can be created and durably versioned with every required field, including schema version, record version, recurrence signature/version, impact, evidence refs, causal confidence, counterevidence, known error, recommendations, owner/SLO, linked incidents, and verification. A read-back after restart returns the same record and version history; a consumer accepts an unknown optional field on a supported major version and rejects an unsupported major version. |
-| PRD05-AC-007 | Lifecycle tests permit only the defined statuses and require actor, timestamp, reason, and evidence delta for every transition; `accepted`, `scheduled`, `mitigated`, and `rejected` enforce their respective human-review, owner/change, verification, and reason requirements. |
-| PRD05-AC-008 | Replay tests demonstrate correct recurrence grouping by versioned bounded signature, retain non-merge counterexamples, prevent a false merge from silently combining problems, and require more than one incident or finding plus impact/corroboration before a recurrence recommendation is accepted. |
+| PRD05-AC-006 | A ProblemRecord can be created and durably versioned in ADB with every required field, including schema version, record version, recurrence signature/version, impact, digest-bound Object Storage evidence refs where applicable, causal confidence, counterevidence, known error, recommendations, owner/SLO, linked incidents, and verification. A read-back after restart returns the same record and version history; a consumer accepts an unknown optional field on a supported major version and rejects an unsupported major version. |
+| PRD05-AC-007 | Lifecycle tests permit only the defined statuses and require an atomic ADB state/outbox commit containing actor, timestamp, reason, and evidence delta for every transition; `accepted`, `scheduled`, `mitigated`, and `rejected` enforce their respective human-review, owner/change, verification, and reason requirements, and delayed Log Analytics projection cannot change state. |
+| PRD05-AC-008 | Replay tests demonstrate correct ADB-authoritative recurrence grouping by versioned bounded signature, retain non-merge counterexamples, prevent a false merge from silently combining problems, require more than one incident or finding plus impact/corroboration before a recurrence recommendation is accepted, and prove that Log Analytics signatures remain evidence inputs only. |
 | PRD05-AC-009 | RCA fixtures show confidence increasing only with independent, causally ordered, fresh, impact-aligned evidence; counterevidence and missing evidence reduce or bound confidence, and competing hypotheses remain visible when evidence is insufficient. |
 | PRD05-AC-010 | AWR Hub evidence shows the 25-month retention boundary. ADDM fixtures show eligible and ineligible cases for Diagnostics Pack, target type, database/version, user/grant, and configuration gates; ineligible cases contain no fabricated ADDM finding and retain an alternative evidence path. |
 | PRD05-AC-011 | Feedback tests create proposed versioned rules/runbooks/thresholds/policies but cannot change production automatically; promotion requires human approval, replay positive/negative tests, bounded canary validation, and a successful rollback test to the last approved version. |
-| PRD05-AC-012 | Resilience and security tests cover stale forecasts, collection failures, false recurrence merges, licensing absence, model drift, redaction/data minimization, duplicate delivery, repository failure, verification gaps, and policy rollback. No raw SQL text, credential, secret, full log body, trace content, or diagnostic package is present in the ProblemRecord or notification payload. |
+| PRD05-AC-012 | Resilience and security tests cover stale forecasts, collection failures, false recurrence merges, licensing absence, model drift, redaction/data minimization, duplicate delivery, ADB repository/outbox failure, Object Storage failure, Log Analytics projection delay/failure, verification gaps, and policy rollback. No raw SQL text, credential, secret, full log body, trace content, or diagnostic package is present in the ProblemRecord or notification payload, and no projection becomes transactional authority. |
 
 ## Dependencies
 
 - OCI Operations Insights target enablement, Monitoring access, supported
   forecast and collection metrics, service configuration, and target/source
   freshness metadata.
-- OCI Monitoring, Notifications, IAM, and any approved Object Storage or
-  queue used for target-only ingestion and durable outbox behavior.
+- The existing Oracle Autonomous Database (ADB) for authoritative ingestion
+  receipt/idempotency, ProblemRecord/review/lifecycle state, recurrence
+  decisions, and transactional outbox behavior; OCI Queue and Streaming for
+  transport only; Object Storage for immutable large evidence/artifacts with
+  references/digests in ADB; and Log Analytics for searchable
+  operational/audit projections only. All live adapters are target-only.
 - OCI Database Management read access to current and historical database,
   SQL, wait, session, resource, and change-context evidence.
 - SQL Insights collection and daily curation for supported databases, with
@@ -313,8 +335,9 @@ approved versions to production.
   PDB or service configuration.
 - Log Analytics parsers, recurrence queries/signatures, source-entity
   association, retention, and parser/version metadata.
-- Existing incident journal, change-management system, runbook approval
-  boundary, notification path, and durable problem repository.
+- Existing ADB-authoritative incident timeline, change-management system,
+  runbook approval boundary, notification path, and ADB-authoritative durable
+  problem repository/outbox.
 - Test corpus containing recurring incidents, non-recurring lookalikes,
   delayed/failed collection, forecast drift, SQL plan changes, invalidation and
   cursor-sharing findings, ADDM gate outcomes, redaction cases, and rollback
@@ -356,7 +379,7 @@ approved versions to production.
 - Ingesting all live Ops Insights data; this PRD defines a target-only adapter
   boundary and does not claim live service calls are implemented in this demo.
 - Storing raw SQL, raw logs, secrets, credentials, trace contents, or complete
-  diagnostic packages in the problem repository.
+  diagnostic packages in the ADB ProblemRecord repository.
 - Self-training, self-modification, autonomous production promotion, or
   unreviewed changes to detection, recurrence, runbook, threshold, or policy
   behavior.

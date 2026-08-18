@@ -64,10 +64,10 @@ reference architecture. It is not a production autonomous remediation system.
 | Policy evaluation and executor controls | Exact typed listener/archiver plans, action-specific preconditions, immutable digests, signed authorization, and a default-deny one-time execution gate are executable locally | The executor remains simulation-only; no OCI mutation adapter is enabled |
 | PRD03-to-PRD04 listener planning | An attested, ledger-committed listener diagnosis is scope/policy/listener/service checked and atomically converted into one immutable plan plus an attested `PENDING_APPROVAL` decision; stable retries preserve the original window, expiry requires re-evaluation, and snapshot restoration requires a local purpose-bound HMAC envelope | Planning-only: raw snapshots are inspection-only; the local HMAC adapter has no durable anti-rollback or managed-key identity, and no grant, approval, execution, verification, network, file, Terraform, or OCI side effect is reachable |
 | Human approval contract | The local HMAC verifier re-verifies the raw signed grant at execution, enforces exact detached request bindings, approver/key allowlists and expiry, then atomically consumes the grant nonce and a nonce-independent execution marker | Managed signing, authenticated approver identity, and a production durable replay adapter remain target-only |
-| Replay and poison-record behavior | Scoped idempotency, conditional leases, fencing tokens, reconstructed-store replay, compact persistence, and per-record rejection are executable through an injected backend port | The included backend is explicitly local-only; OCI Queue/NoSQL/DLQ runtime adapters are not implemented |
+| Replay and poison-record behavior | Scoped idempotency, conditional leases, fencing tokens, reconstructed-store replay, compact persistence, and per-record rejection are executable through an injected backend port | The included backend is explicitly local-only; OCI Queue/ADB/DLQ runtime adapters are not implemented |
 | Post-action verification | Canonical profiles for compute scaling, listener restart, and archiver remediation enforce exact scope, independent sources/actors, post-action ordering, trusted-clock freshness, and a shared 300-second observation window | The providers are deterministic fixtures; live Monitoring/APM/DBM/Log Analytics adapters are target-only |
 | Predictive reliability and problem composition | A local purpose-authenticated, ledger-committed forecast-to-problem pipeline correlates a fresh coherent forecast, a policy-bound independent corroborating source (Database Management history in the tested fixture), and two distinct closed incidents; it supports CPU, storage, memory, I/O, Exadata IOPS, and Exadata throughput, creates one immutable candidate `ProblemRecord`, and preserves governed lifecycle progress on replay | Live Ops Insights/DBM adapters, managed identities and signing, durable cross-process ledgers/outbox/repository, SQL Insights, actionable insights, AWR Hub, and ADDM Spotlight remain target-only |
-| Durable control plane | Terraform declarations provide a fail-closed reference skeleton | Queue, NoSQL, Object Storage, retries, and watchdog require deployed resources and authenticated runtime adapters |
+| Durable control plane | Terraform declarations attach to an existing ADB and provide a fail-closed reference skeleton; a versioned SQL migration defines the target control-state schema | ADB, Queue, Object Storage, Log Analytics projection, retries, and watchdog require separately authorized deployment plus authenticated runtime adapters |
 | Live remediation | No; `dry_run=False` changes only the simulated status label and does not call an OCI mutation API | Disabled until IAM separation, typed adapters, rollback, authenticated approval, durable replay protection, redaction, and telemetry verification are proven |
 | Twelve-function decomposition | Logical catalog and local combined handler only | Terraform intentionally deploys no Function or Connector |
 | Quality and security gates | Local tests, branch coverage, packaging, distribution, dependency audit, static analysis, secret scan, and Terraform validation are described by a monorepo-aware workflow template | The template is not active until installed at the `RFNote_Global` repository root with action references pinned to verified commit SHAs |
@@ -139,10 +139,11 @@ The intended OCI service flow is:
 ```text
 OCI Monitoring / Events / Log Analytics / APM / DBM / OPSI signals
   -> OCI Events / Connector Hub / API Gateway partner ingress
-  -> OCI Streaming event journal
+  -> OCI Streaming bounded-retention transport and replay stream
   -> Connector Hub -> OCI Functions -> OCI Queue commands
   -> Collector / Detector / Planner / Evaluator / Approval / Executor / Verifier
-  -> OCI NoSQL workflow state + Object Storage evidence
+  -> Oracle ADB transactional state/outbox + Object Storage immutable evidence
+  -> Log Analytics searchable operational/audit projection
   -> Notifications / Slack / Email / Incident record
   -> RCA and problem-management feedback
 ```
@@ -165,6 +166,7 @@ Detailed design references:
 - [CI installation boundary and workflow template](docs/ci/README.md)
 - [Database-first OCI AIOps PRD program](docs/prds/README.md)
 - [Architecture and resilience decisions](docs/ARCHITECTURE.md)
+- [ADB-centered persistence decision](docs/adr/0001-adb-centered-persistence.md)
 - [OCI Functions catalog](docs/FUNCTION-CATALOG.md)
 - [Database and Compute signal catalog](docs/SIGNAL-CATALOG.md)
 
@@ -205,8 +207,14 @@ resource skeleton for an explicitly authorized future apply:
 
 - OCI Streaming stream pool and stream
 - OCI Queue with retry visibility and dead-letter handling
-- OCI NoSQL Database table for workflow checkpoints and idempotency state
+- Existing Oracle Autonomous Database attachment by OCID for authoritative
+  workflow state, idempotency, leases, approvals, lifecycle records, and the
+  transactional outbox
+- Versioned ADB SQL migration for the control-state schema; Terraform does not
+  create the database or handle database administrator credentials
 - Versioned, private Object Storage bucket for evidence artifacts
+- Post-commit Log Analytics operational and audit projection (runtime adapter
+  remains target-only)
 - OCI Notifications topic
 - OCI Monitoring sample alarm
 - OCI Events rule for critical and recovery Database Service events
@@ -214,6 +222,10 @@ resource skeleton for an explicitly authorized future apply:
 It deliberately creates no OCI Functions application, Function, Connector Hub
 route, dynamic group, or IAM policy. That deployment remains blocked pending
 separate identities, restricted egress, and authenticated durable adapters.
+The state split is deliberate: ADB is the sole transactional authority; Object
+Storage holds immutable evidence bytes and ADB stores their digests and
+locators; Log Analytics receives searchable, redacted post-commit events. Queue
+and Streaming transport work but never decide current workflow state.
 The handler can still be packaged and tested locally for inspection:
 
 ```bash
@@ -240,7 +252,7 @@ This demo is intentionally conservative:
 - Mutating actions such as compute scaling, restarts, and security containment require human approval.
 - Approval grants are signed, expiring, bound to the evaluated plan and target resource, re-verified as raw envelopes at the execution gate, and consumed with a nonce-independent execution marker. Authenticated DBA authority and a production cross-instance replay adapter are not implemented.
 - Approval resume reconstructs the governed plan from a bounded checkpoint and validates the gate's trust configuration before extending a lease or consuming the grant. The included conditional backend is local-only; it is not an OCI durability claim.
-- Delivery and workflow replay use scoped keys, conditional leases, monotonic fencing generations, compact JSON reconstruction, and bounded retention through `ScopedWorkflowStore`. OCI Queue/NoSQL/DLQ adapters remain target-only.
+- Delivery and workflow replay use scoped keys, conditional leases, monotonic fencing generations, compact JSON reconstruction, and bounded retention through `ScopedWorkflowStore`. OCI Queue/ADB/DLQ adapters remain target-only.
 - Incident timeline reads are detached snapshots, and verified closure requires a one-time capability from an injected local verifier authorizer. The authenticated delivery and closure-verifier adapters are not production identities.
 - The local `ProblemRecord` repository port enforces compare-and-append history, exact lifecycle capabilities, bounded records, and verified mitigation evidence. Concrete backends exist only as local test fixtures; no production problem repository is included.
 - The local predictive-reliability pipeline authenticates and commits forecast, corroboration, and recurrence evidence independently, rejects stale or contradictory forecasts, and creates only a non-incident candidate record. It exposes no plan, grant, approval, action, or execution API.
@@ -253,7 +265,7 @@ This matches the framework design principle: autonomous resilience requires eval
 ## Integration Roadmap
 
 1. Replace the deterministic `EvidenceCollector` with live OCI clients for Monitoring, APM, Logging Analytics, Database Management, Operations Insights, and Resource Analytics.
-2. Add conditional NoSQL checkpoints, Queue command transitions, Object Storage evidence persistence, DLQ publication, and restart/resume tests.
+2. Implement ADB transactional checkpoints and outbox publication, Queue command transitions, content-addressed Object Storage evidence persistence, redacted Log Analytics projections, DLQ publication, and restart/resume tests.
 3. Deploy the tested approval contract through API Gateway or OIC, with Vault-backed signing and conditional nonce consumption.
 4. Add a live executor for one bounded low-risk action only after separate IAM identities, rollback, and telemetry verification are proven.
 5. Add OpenTelemetry or OCI APM export around each phase of the agent loop.

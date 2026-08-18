@@ -152,7 +152,7 @@ function invocation cannot resolve an incident.
 | ID | Requirement |
 | --- | --- |
 | **PRD01-REQ-001** | Define a versioned `DatabaseTargetProfile` contract with region-scoped identity, resource OCIDs, lifecycle, ownership/tags, service objectives, topology, DBM tier, provider/version/edition, Ops Insights/AWR/ADDM entitlements, Log Analytics source coverage, and per-source freshness policy. |
-| **PRD01-REQ-002** | Define a versioned `EvidenceBundle` contract with incident/correlation IDs, profile reference, source precedence, evidence records, observed/collected/ingested/available timestamps, freshness state, capability state, retention/expiry, and references to immutable raw evidence without embedding raw log bodies in normalized records. |
+| **PRD01-REQ-002** | Define a versioned `EvidenceBundle` contract with incident/correlation IDs, profile reference, source precedence, evidence records, observed/collected/ingested/available timestamps, freshness state, capability state, retention/expiry, and references to immutable raw evidence without embedding raw log bodies in normalized records. Store the authoritative bundle manifest, object reference, digest, ownership, access classification, and retention metadata in ADB; store immutable large raw evidence in Object Storage. |
 | **PRD01-REQ-003** | Resolve and preserve the ExaDB-D topology chain for database service, CDB, PDB, RAC database, RAC instance, host, VM cluster, Exadata infrastructure, and cell; support Base Database-compatible levels and explicit unavailable/not-applicable states. |
 | **PRD01-REQ-004** | Prefer Database Management Full in `oracle_oci_database` for detection and verification, and implement an explicit Basic degradation matrix containing `MonitoringStatus`, `CpuUtilization`, `CurrentLogons`, `ExecuteCount`, `ParseCount`, `StorageAllocated`, `StorageUsed`, `StorageUtilization`, `TransactionCount`, `UserCalls`, `OcpusAllocated`, and `EcpusAllocated`. |
 | **PRD01-REQ-005** | Define the Full metric catalog for DBTime, CPUTime, WaitTime, BlockingSessions, Sessions, Processes, ProcessLimitUtilization, SessionLimitUtilization, MemoryUsage, IOPS, IOThroughput, LogicalBlocksRead, FRAUtilization, FRASpaceLimit, UsedFRASpace, ReclaimableFRA, NonReclaimableFRA, ApplyLag, TransportLag, RedoApplyRate, RedoGenerationRate, EstimatedFailoverTime, RAC GC receive times/blocks, InterconnectTraffic, and backup/recovery/tablespace/object/job metrics. |
@@ -160,7 +160,7 @@ function invocation cannot resolve an incident.
 | **PRD01-REQ-007** | Model Log Analytics coverage by source, entity, parser, deployment coverage, collection status, freshness, and detection eligibility for tested database, listener/TNS, ASM/CRS, host/VM, cell, and management-server sources. Late or missing ingestion must be detectable and must not be treated as a healthy zero-result search. |
 | **PRD01-REQ-008** | Model Ops Insights `DaysToReachHighUtilization`, `DaysToReachLowUtilization`, Exadata CPU/STORAGE/MEMORY/IOPS/THROUGHPUT, `DataFlowDelayInHrs`, `MetricCollectionErrors`, and CPU/storage/memory/I/O capacity evidence as delayed analytics; model SQL Insights as 30-minute collection presented daily and prohibit it as an immediate outage trigger. |
 | **PRD01-REQ-009** | Enforce source precedence: current DBM/OCI Monitoring and OCI Database Service Events are primary for health and outage state; deployment-tested Log Analytics is primary for log signatures; topology/resource metadata is authoritative for identity; Ops Insights, SQL Insights, AWR, and ADDM enrich historical analysis according to freshness and entitlement state. Conflicts must be retained and flagged, not silently reconciled. |
-| **PRD01-REQ-010** | Enforce DBM alarm intervals of 5 minutes or greater, DBM evidence retention of 90 days, source-specific stale semantics, and a verifier rule that stale or missing telemetry required by the bound evidence profile is inconclusive. Missing or stale optional enrichment is recorded but does not block a decision whose required evidence is satisfied. Duplicate or late events must be idempotent and cannot cause repeat execution; only fresh post-action evidence sustained for the service objective, with a minimum five-minute stabilization window, can resolve an incident. |
+| **PRD01-REQ-010** | Enforce DBM alarm intervals of 5 minutes or greater, DBM evidence retention of 90 days, source-specific stale semantics, and a verifier rule that stale or missing telemetry required by the bound evidence profile is inconclusive. Missing or stale optional enrichment is recorded but does not block a decision whose required evidence is satisfied. Duplicate or late events must be idempotent through ADB-authoritative receipt and workflow state and cannot cause repeat execution; Log Analytics may receive a searchable duplicate-receipt event but cannot decide idempotency. Only fresh post-action evidence sustained for the service objective, with a minimum five-minute stabilization window, can resolve an incident. |
 
 ## Interfaces
 
@@ -286,7 +286,7 @@ observed or an action begins.
 | ID | Acceptance criterion |
 | --- | --- |
 | **PRD01-AC-001** | A schema validation fixture accepts a complete region-scoped DatabaseTargetProfile and rejects one missing region, ownership, DBM tier, or freshness policy. |
-| **PRD01-AC-002** | A schema validation fixture accepts an EvidenceBundle with provenance and raw evidence references, and rejects a normalized evidence record containing a raw log body or missing observed/collected timestamps. |
+| **PRD01-AC-002** | A schema validation fixture accepts an EvidenceBundle with provenance, ADB-authoritative manifest metadata, and immutable Object Storage raw-evidence references/digests, and rejects a normalized evidence record containing a raw log body or missing observed/collected timestamps. |
 | **PRD01-AC-003** | An ExaDB-D fixture resolves CDB, PDB, RAC, instance, host, VM cluster, Exadata, and cell relationships; a Base Database fixture records unsupported topology levels without marking them healthy. |
 | **PRD01-AC-004** | A Basic-capability fixture exposes every named Basic metric and returns explicit unsupported/not-entitled states for Full metrics; a Full fixture exposes the Full catalog and identifies `oracle_oci_database` as its namespace. |
 | **PRD01-AC-005** | Metric catalog validation finds every named DBTime, CPUTime, WaitTime, session/process, memory/I/O, FRA, Data Guard, RAC/interconnect, backup/recovery, tablespace, object, and job metric with an entity, unit, source, and freshness policy. |
@@ -294,7 +294,7 @@ observed or an action begins.
 | **PRD01-AC-007** | Log Analytics validation rejects a source with no deployment coverage or parser, identifies source/entity/parser/freshness for a covered source, detects late arrival using five-minute overlapping searches, and distinguishes skipped collection from zero results. |
 | **PRD01-AC-008** | Ops Insights fixtures expose the named forecast, Exadata, data-flow, collection-error, and capacity metrics; SQL Insights is timestamped at 30-minute collection cadence, marked daily presentation/historical, and cannot satisfy an immediate outage-trigger rule. |
 | **PRD01-AC-009** | A precedence test keeps DBM/Events health, tested Log Analytics signatures, topology metadata, and historical analytics in their defined source order while retaining conflicting fresh observations for review. |
-| **PRD01-AC-010** | Freshness and retention tests enforce DBM alarm intervals of at least five minutes, 90-day DBM retention, five-minute minimum stabilization, inconclusive stale/missing required telemetry, non-blocking optional enrichment gaps, and idempotent duplicate/late-event handling; no weak signal resolves an incident. |
+| **PRD01-AC-010** | Freshness and retention tests enforce DBM alarm intervals of at least five minutes, 90-day DBM retention, five-minute minimum stabilization, inconclusive stale/missing required telemetry, non-blocking optional enrichment gaps, and ADB-authoritative idempotent duplicate/late-event handling; a Log Analytics projection cannot replace or override that state, and no weak signal resolves an incident. |
 
 ## Dependencies
 
@@ -307,8 +307,10 @@ observed or an action begins.
   Exadata capacity; SQL Insights; AWR Hub; and ADDM Spotlight where entitled.
 - Log Analytics agents, source definitions, entities, parsers, scheduled
   searches, and tested deployment coverage for each supported log family.
-- Object Storage or an equivalent immutable evidence store for raw references,
-  bundle retention, and audit retrieval.
+- The existing Oracle Autonomous Database (ADB) for authoritative bundle
+  manifests, references, digests, retention metadata, and idempotency state;
+  Object Storage for immutable large raw evidence and bundle artifacts; and Log
+  Analytics for searchable operational/audit projections only.
 - The existing normalized event envelope, incident state, detector, planner,
   verifier, and governed execution contracts in this demo.
 - Oracle Diagnostics Pack and target/version prerequisites for ADDM Spotlight;

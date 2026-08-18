@@ -43,7 +43,7 @@ Status terms used below:
 
 | PRD | Audit verdict | Executable local slice | Primary evidence | Principal remaining boundary |
 | --- | --- | --- | --- | --- |
-| PRD00 — Database AIOps program | `started` | The local orchestrator performs normalized dry-run workflow coordination with scoped replay, policy evaluation, explicit approval handling, simulated execution, verification, reporting, and fail-closed state. A cross-PRD listener scenario traverses PRD01–PRD05 without mutating a resource. | [`orchestrator.py`](../src/oci_aiops_demo/orchestrator.py), [`state.py`](../src/oci_aiops_demo/state.py), [`test_aiops_workflow.py`](../tests/test_aiops_workflow.py), [`test_prd01_to_prd05_local_e2e.py`](../tests/test_prd01_to_prd05_local_e2e.py) | Live evidence adapters, Queue/NoSQL/Object Storage backends, separately deployed identities, production KPI feeds, live remediation, and rollback are `target-only`. |
+| PRD00 — Database AIOps program | `started` | The local orchestrator performs normalized dry-run workflow coordination with scoped replay, policy evaluation, explicit approval handling, simulated execution, verification, reporting, and fail-closed state. A cross-PRD listener scenario traverses PRD01–PRD05 without mutating a resource. | [`orchestrator.py`](../src/oci_aiops_demo/orchestrator.py), [`state.py`](../src/oci_aiops_demo/state.py), [`test_aiops_workflow.py`](../tests/test_aiops_workflow.py), [`test_prd01_to_prd05_local_e2e.py`](../tests/test_prd01_to_prd05_local_e2e.py) | Live evidence adapters, ADB state/outbox, Queue/DLQ transport, Object Storage evidence, Log Analytics projections, separately deployed identities, production KPI feeds, live remediation, and rollback are `target-only`. |
 | PRD01 — Signal and evidence fabric | `started` | Region-scoped `DatabaseTargetProfile` and immutable `EvidenceBundle` contracts, topology resolution, Basic/Full DBM metric catalogs, entitlement gates, source precedence, freshness, and evidence assessment are executable. | [`evidence_contracts.py`](../src/oci_aiops_demo/evidence_contracts.py), [`database_capabilities.py`](../src/oci_aiops_demo/database_capabilities.py), [`evidence_assessment.py`](../src/oci_aiops_demo/evidence_assessment.py), [`test_evidence_contracts.py`](../tests/test_evidence_contracts.py), [`test_database_capabilities.py`](../tests/test_database_capabilities.py), [`test_prd01_entitlement_acceptance.py`](../tests/test_prd01_entitlement_acceptance.py) | Live DBM, Ops Insights, Log Analytics, inventory, topology, AWR/ADDM, and immutable evidence-storage adapters are `target-only`. |
 | PRD02 — Exadata log intelligence | `started` | Deployment-neutral coverage records, exact source registry, source/entity bindings, pointer-only `LogDetectionEvent`, deterministic ingest labels, five-minute scheduled detection logic, collection-health evaluation, evidence queries, and idempotent routing are executable. | [`log_intelligence_contracts.py`](../src/oci_aiops_demo/log_intelligence_contracts.py), [`log_detection_event.py`](../src/oci_aiops_demo/log_detection_event.py), [`log_detection_rules.py`](../src/oci_aiops_demo/log_detection_rules.py), [`scheduled_detection_rules.py`](../src/oci_aiops_demo/scheduled_detection_rules.py), [`collection_health.py`](../src/oci_aiops_demo/collection_health.py), [`test_prd02_registry_acceptance.py`](../tests/test_prd02_registry_acceptance.py), [`test_scheduled_detection_security.py`](../tests/test_scheduled_detection_security.py) | Actual Log Analytics source onboarding, parser/mask deployment, Monitoring alarms, Streaming, Notifications, Connector Hub, Function invocation, IAM, and live query APIs are `target-only`. |
 | PRD03 — Incident detection and diagnosis | `started` | A listener-only vertical implements canonical authenticated event intake, event-time correlation, exact listener/service identity, scoped suppression, bound evidence profiles, bounded read-only runbooks, hypotheses, escalation, attestation, and atomic replay. | [`incident_event_contract.py`](../src/oci_aiops_demo/incident_event_contract.py), [`incident_timeline.py`](../src/oci_aiops_demo/incident_timeline.py), [`incident_diagnosis_pipeline.py`](../src/oci_aiops_demo/incident_diagnosis_pipeline.py), [`test_incident_diagnosis_pipeline.py`](../tests/test_incident_diagnosis_pipeline.py), [`test_incident_diagnosis_security_v1e.py`](../tests/test_incident_diagnosis_security_v1e.py) | Other normative signal families, live OCI identity and evidence adapters, cross-process durability, live recovery verification, external escalation delivery, and the complete failure catalog remain `partial-local` or `target-only`. |
@@ -147,8 +147,9 @@ Status terms used below:
 The following are deliberate blockers, not hidden implementation claims:
 
 1. Local HMAC fixtures do not establish managed Vault/KMS identity.
-2. In-memory and injected conditional ports do not establish OCI
-   Queue/NoSQL/Object Storage durability or cross-process anti-rollback.
+2. In-memory and injected conditional ports do not establish transactional ADB
+   state/outbox durability, Object Storage evidence persistence, Queue/DLQ
+   delivery, Log Analytics projection, or cross-process anti-rollback.
 3. Terraform declares a fail-closed reference skeleton; it does not deploy the
    Function or Connector route.
 4. The Function deployment manifest remains absent until its dependency and
@@ -195,8 +196,9 @@ Results:
 The next work should deepen production-relevant seams in dependency order:
 
 1. add authenticated, read-only OCI target/profile and evidence adapters;
-2. provide durable Queue/NoSQL/Object Storage implementations for the existing
-   injected ports, including outbox, DLQ, leases, replay, and anti-rollback;
+2. provide durable ADB implementations for the existing state, transactional
+   outbox, lease, replay, and anti-rollback ports; add Object Storage evidence,
+   Queue/DLQ delivery, and post-commit Log Analytics projection adapters;
 3. expand PRD03 beyond the listener slice, beginning with FRA/archiver and the
    remaining database/Exadata signal matrix;
 4. add managed approval identity and separately deployed planner, approval,

@@ -1,11 +1,28 @@
 locals {
-  create_durable_state    = var.enable_durable_state
-  workflow_table_name     = replace("${var.application_name}_workflow_state", "-", "_")
-  evidence_bucket_name    = var.evidence_bucket_name != "" ? var.evidence_bucket_name : "${var.application_name}-evidence"
+  create_durable_state = var.enable_durable_state
+  evidence_bucket_name = var.evidence_bucket_name != "" ? var.evidence_bucket_name : "${var.application_name}-evidence"
+}
+
+check "workflow_adb_attachment" {
+  assert {
+    condition = (
+      !local.create_durable_state ||
+      can(regex("^ocid1\\.autonomousdatabase\\.", var.workflow_adb_id))
+    )
+    error_message = "workflow_adb_id must identify an existing Autonomous Database when durable state is enabled."
+  }
 }
 
 data "oci_objectstorage_namespace" "aiops" {
   compartment_id = var.compartment_id
+}
+
+# The workflow database, schema owner, credentials, private endpoint, backup,
+# and lifecycle policy are governed outside this reference stack. This lookup
+# validates the approved attachment without provisioning or changing the ADB.
+data "oci_database_autonomous_database" "workflow" {
+  count                  = local.create_durable_state && var.workflow_adb_id != "" ? 1 : 0
+  autonomous_database_id = var.workflow_adb_id
 }
 
 resource "oci_streaming_stream_pool" "aiops" {
@@ -28,41 +45,6 @@ resource "oci_queue_queue" "workflow" {
   visibility_in_seconds            = var.queue_visibility_seconds
   timeout_in_seconds               = var.queue_poll_timeout_seconds
   dead_letter_queue_delivery_count = var.queue_dead_letter_delivery_count
-}
-
-resource "oci_nosql_table" "workflow_state" {
-  count          = local.create_durable_state ? 1 : 0
-  compartment_id = var.compartment_id
-  name           = local.workflow_table_name
-  ddl_statement  = <<-EOT
-    CREATE TABLE ${local.workflow_table_name} (
-      tenancy_id STRING,
-      compartment_id STRING,
-      producer STRING,
-      resource_id STRING,
-      event_id STRING,
-      workflow_key STRING,
-      incident_id STRING,
-      idempotency_key STRING,
-      workflow_state STRING,
-      state_version INTEGER,
-      execution_generation INTEGER,
-      lease_expires_at STRING,
-      fencing_token INTEGER,
-      ttl INTEGER,
-      policy_version STRING,
-      payload_ref STRING,
-      updated_at STRING,
-      PRIMARY KEY (SHARD(tenancy_id, compartment_id, producer), resource_id, event_id, workflow_key)
-    )
-  EOT
-
-  table_limits {
-    capacity_mode      = "ON_DEMAND"
-    max_read_units     = 0
-    max_write_units    = 0
-    max_storage_in_gbs = var.nosql_max_storage_gb
-  }
 }
 
 resource "oci_objectstorage_bucket" "evidence" {

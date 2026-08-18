@@ -21,19 +21,44 @@ variable "application_name" {
 }
 
 variable "enable_durable_state" {
-  description = "Create OCI Queue, NoSQL workflow state, and Object Storage evidence resources."
+  description = "Create OCI Queue and Object Storage evidence resources and attach to an existing, separately governed Autonomous Database."
   type        = bool
   default     = true
 }
 
+variable "workflow_adb_id" {
+  description = "OCID of the existing, separately governed Autonomous Database used for authoritative workflow control state. This stack never creates the database, schema owner, or credentials."
+  type        = string
+  default     = ""
+
+  validation {
+    condition = (
+      var.workflow_adb_id == "" ||
+      can(regex("^ocid1\\.autonomousdatabase\\.", var.workflow_adb_id))
+    )
+    error_message = "workflow_adb_id must be empty or an Autonomous Database OCID."
+  }
+}
+
+variable "workflow_schema_name" {
+  description = "Existing ADB application schema that receives the versioned control-state migration. Terraform does not create or grant this schema."
+  type        = string
+  default     = "AIOPS_CONTROL"
+
+  validation {
+    condition     = can(regex("^[A-Z][A-Z0-9_]{0,29}$", var.workflow_schema_name))
+    error_message = "workflow_schema_name must be an unquoted uppercase Oracle identifier of at most 30 characters."
+  }
+}
+
 variable "stream_partitions" {
-  description = "Number of partitions for the operational event journal."
+  description = "Number of partitions for the bounded-retention transport/replay stream."
   type        = number
   default     = 1
 }
 
 variable "stream_retention_hours" {
-  description = "Operational event journal retention used for replay."
+  description = "Retention for the bounded-retention transport/replay stream."
   type        = number
   default     = 72
 }
@@ -60,12 +85,6 @@ variable "queue_dead_letter_delivery_count" {
   description = "Failed deliveries before OCI Queue moves a command to its DLQ."
   type        = number
   default     = 5
-}
-
-variable "nosql_max_storage_gb" {
-  description = "Maximum storage for the on-demand workflow-state table."
-  type        = number
-  default     = 1
 }
 
 variable "evidence_bucket_name" {

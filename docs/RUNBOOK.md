@@ -71,14 +71,19 @@ cd infra/terraform
 terraform init
 terraform apply \
   -var region=us-ashburn-1 \
-  -var compartment_id=ocid1.compartment.oc1..example
+  -var compartment_id=ocid1.compartment.oc1..example \
+  -var workflow_adb_id=ocid1.autonomousdatabase.oc1..example
 ```
 
-The reference stack creates Streaming, Queue, NoSQL workflow-state schema, a
-versioned evidence bucket, an unsubscribed Notifications topic, a
-dual-destination sample alarm, and the Database Service Events rule. It does
-not create a Function, Connector Hub route, IAM policy, dynamic group, or
-external notification subscription.
+The reference stack creates Streaming, Queue, a versioned evidence bucket, an
+unsubscribed Notifications topic, a dual-destination sample alarm, and the
+Database Service Events rule. It attaches to an existing, separately governed
+ADB by OCID but does not provision the database, handle administrator
+credentials, or apply SQL. Apply the versioned migration under
+`infra/adb/migrations/` through the approved database-change pipeline before a
+runtime adapter is enabled. It does not create a Function, Connector Hub route,
+IAM policy, dynamic group, Log Analytics projection, or external notification
+subscription.
 
 Treat `terraform apply` as a separately authorized deployment action. Review
 the plan in a dedicated demo compartment first. Function execution and
@@ -92,6 +97,13 @@ policy are implemented in their own reviewed modules.
 - Store all secrets in OCI Vault.
 - Emit APM spans around every agent phase.
 - Persist all plans, evaluations, approvals, and execution evidence.
+- Keep mutable workflow, idempotency, approval, lease/fencing, lifecycle, and
+  outbox state authoritative in ADB.
+- Keep immutable evidence bytes in Object Storage with their digest and locator
+  in ADB; send only redacted post-commit operational/audit events to Log
+  Analytics.
+- Never treat Queue, Streaming, Object Storage, or Log Analytics as the current
+  workflow-state authority.
 - Require approval for all production mutating actions until the runbook has a proven track record.
 - Add rollback plans for every executor action.
 - Alarm on stream lag, queue age/depth, DLQ growth, connector failures, function errors, and stale workflow checkpoints.

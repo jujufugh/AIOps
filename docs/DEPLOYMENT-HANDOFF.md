@@ -19,7 +19,8 @@ provision OCI resources, make OCI API calls, or enable workload mutation.
 
 Do not enable deployment or mutation until the accountable OCI owner supplies
 the target tenancy, compartments, regions, supported database targets, change
-window, DBA approvers, and approval to create the following resources:
+window, DBA approvers, and approval to create or attach to the following
+resources:
 
 - Separate Functions and Dynamic Groups for normalizer, planner/evaluator,
   approval handler, executor, and verifier; least-privilege IAM must be
@@ -27,8 +28,13 @@ window, DBA approvers, and approval to create the following resources:
 - Log Analytics source/entity associations, masking policies, log groups,
   parsers, scheduled searches, metrics, and alarms.
 - Monitoring, Streaming, Notifications, Connector Hub, Queue/DLQ, Object
-  Storage evidence references, API Gateway approval ingress, and NoSQL
-  conditional state/nonce/checkpoint records.
+  Storage evidence buckets, API Gateway approval ingress, and Log Analytics
+  operational/audit projections.
+- An existing, separately governed ADB identified by OCID, plus approval to
+  apply the versioned control-state schema for conditional checkpoints,
+  idempotency, leases/fencing, approval nonces, lifecycle records, evidence
+  manifests, and the transactional outbox. Terraform does not create ADB or
+  receive database administrator credentials.
 - Vault/KMS signing keys and an authenticated DBA approval identity boundary.
 - Read-only DBM, service-probe, Audit, topology, Log Analytics, APM, Ops
   Insights, SQL Insights, AWR Hub, and ADDM adapters, including licensing and
@@ -40,7 +46,8 @@ window, DBA approvers, and approval to create the following resources:
    logs or events.
 2. Replay synthetic duplicate, late, stale, unauthorized, parser-drift,
    throttling, DLQ, partial-action, and uncertain-verification cases against
-   deployed durable state.
+   deployed ADB state while confirming that Queue/Streaming delivery and Log
+   Analytics projections cannot override the authoritative row version.
 3. Demonstrate independent five-minute recovery evidence for every enabled
    remediation adapter.
 4. Validate Vault-backed signing and cross-process durable nonce consumption.

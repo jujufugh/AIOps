@@ -567,7 +567,7 @@ add_band(
     fill=ORANGE_FILL,
 )
 add_box("target:evidence", 70, 2045, 540, 105, "Live evidence adapters\nMonitoring • APM • Log Analytics • DBM • Ops Insights\nResource Search • topology • service probes", stroke=ORANGE, fill=ORANGE_FILL, stroke_style="dotted", font_size=14)
-add_box("target:durable", 660, 2045, 540, 105, "Durable control plane\nOCI Queue + DLQ • NoSQL • Object Storage\ncheckpoints • outbox • evidence • audit", stroke=ORANGE, fill=ORANGE_FILL, stroke_style="dotted", font_size=14)
+add_box("target:durable", 660, 2045, 540, 105, "Durable data boundaries\nOracle ADB • authoritative state + transactional outbox\nObject Storage • immutable content-addressed artifacts\nLog Analytics • derived redacted search/audit projection\nQueue + Streaming • transport only", stroke=ORANGE, fill=ORANGE_FILL, stroke_style="dotted", font_size=13)
 add_box("target:trust", 1250, 2045, 540, 105, "Managed trust boundaries\nAPI Gateway / OIC • Vault/KMS • authenticated DBA\nseparate Functions • IAM • restricted egress", stroke=ORANGE, fill=ORANGE_FILL, stroke_style="dotted", font_size=14)
 add_box("target:outcomes", 1840, 2045, 690, 105, "Live operational outcomes\ntyped database/compute mutation • compensation/rollback • independent recovery probes\nNotifications • Slack/email • service desk • durable ProblemRecord repository", stroke=ORANGE, fill=ORANGE_FILL, stroke_style="dotted", font_size=14)
 

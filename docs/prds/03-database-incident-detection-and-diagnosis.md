@@ -3,10 +3,10 @@
 **Implementation status:** a local, listener-only diagnosis slice is
 implemented for canonical event parsing, authenticated correlation, replay
 control, bounded read-only evidence collection, and evidence-backed
-escalation. Live OCI adapters, durable service backends, recovery
-verification, and the remaining listener, FRA/archiver, SQL/wait, Data Guard,
-RAC, ASM, CRS, cell, and other normative signal-family implementations remain
-target-only.
+escalation. Live OCI adapters, ADB transactional/control-state and outbox,
+Object Storage artifact, Log Analytics projection, recovery verification, and
+the remaining listener, FRA/archiver, SQL/wait, Data Guard, RAC, ASM, CRS,
+cell, and other normative signal-family implementations remain target-only.
 
 ## Problem
 
@@ -14,9 +14,10 @@ Oracle Database incidents arrive as heterogeneous Events, Monitoring alarms,
 Log Analytics records, Database Management telemetry, application symptoms,
 and platform signals. The same outage may produce a listener event, connection
 errors, a database hang, blocked sessions, and degraded SQL at different times.
-Without a common event-time model and durable evidence record, the framework
-can open duplicate incidents, treat a recovery transition as a new outage,
-or mistake a downstream symptom for a root cause.
+Without a common event-time model, an ADB-authoritative incident/evidence
+manifest, and immutable Object Storage evidence where payloads are large, the
+framework can open duplicate incidents, treat a recovery transition as a new
+outage, or mistake a downstream symptom for a root cause.
 
 This PRD defines the database-first detection and diagnosis contract for the
 OCI AIOps Framework. ExaDB-D is the primary target. Base Database must remain
@@ -25,6 +26,11 @@ diagnostic evidence using Database Management Full or a policy-tested
 provider-health fallback for current health, and the required diagnostic
 permissions exist. This PRD is not a claim that every Oracle database
 deployment exposes every signal.
+
+The target durable boundary uses the existing Oracle Autonomous Database (ADB)
+as authoritative transactional/control state and outbox, Object Storage for
+immutable large evidence/artifacts, and Log Analytics for searchable
+operational/audit projections only. The live adapters remain target-only.
 
 The detector must distinguish a discrete availability failure from a
 performance indicator. A single wait name, one log line, one alarm delivery,
@@ -50,8 +56,10 @@ coverage.
   approval for recovery actions.
 - Use historical workload and SQL context to improve diagnosis without turning
   delayed historical data into a false real-time trigger.
-- Produce a durable evidence trail suitable for incident review, Oracle
-  Support escalation, and future problem-management learning.
+- Produce an ADB-authoritative evidence/decision trail with immutable large
+  artifacts in Object Storage and searchable operational/audit projections in
+  Log Analytics, suitable for incident review, Oracle Support escalation, and
+  future problem-management learning.
 
 ## Personas
 
@@ -95,7 +103,8 @@ bounded human escalation request.
 - Canonical normalization of OCI Events, Monitoring alarms, Log Analytics
   detections, DBM telemetry, and approved topology/change context.
 - Event-time processing with watermarks, bounded late-arrival handling,
-  idempotent delivery, and durable incident timelines.
+  ADB-authoritative idempotent delivery and incident timelines, plus
+  non-authoritative Log Analytics timeline projections.
 - Maintenance and user-action suppression with auditable reason codes.
 - Multi-signal correlation for database, application, host, cluster, and
   Exadata components.
@@ -187,8 +196,9 @@ supported major version is preserved as unsupported and cannot authorize or
 select a mutating action until the consumer explicitly supports it.
 
 Normalization parses provider fields into typed dimensions and a stable
-signature. It stores raw payloads only in controlled evidence storage; the
-normal event does not include raw log bodies, SQL text, trace contents,
+signature. It stores immutable large raw payloads only in controlled Object
+Storage locations and binds their references and digests authoritatively in
+ADB; the normal event does not include raw log bodies, SQL text, trace contents,
 credentials, or diagnostic package contents. The adapter records parser,
 source, entity, deployment coverage, query/rule version, `occurredAt`,
 `ingestedAt`, and `payloadRef` fields.
@@ -205,13 +215,15 @@ policy creating a new operational episode.
 
 The authoritative delivery replay key is the authenticated
 `tenancy + producer + resource + compartment + source + provider delivery
-identity` tuple. The canonical event digest is stored with it: an exact replay
+identity` tuple. The tuple and canonical event digest are stored transactionally
+in ADB: an exact replay
 returns the prior outcome, while reuse of the same trusted delivery identity
 for changed event content is a conflict. The untrusted payload's
 `idempotencyKey` is cross-checked against the authenticated invocation scope
 but cannot replace provider delivery identity. For Monitoring, `dedupeKey`
 identifies the alarm stream, while immutable provider message metadata
-distinguishes deliveries. A conditional durable state write is required
+distinguishes deliveries. An ADB conditional transaction for receipt,
+idempotency outcome, workflow state, and the outbox is required
 before a runbook step is executed. Duplicate or late events return the prior
 result and must not repeat diagnostic collection, approval consumption,
 remediation, or publication. Repeated firing and cleared transitions remain
@@ -222,10 +234,12 @@ distinct recurrence decision.
 
 Suppression requires a matching scope, component, action, and time interval
 from OCI Audit, approved change records, maintenance events, or explicit test
-metadata. A generic maintenance window is not enough. The incident stores
-`suppressed`, `partially-suppressed`, or `not-suppressed` with the matched
+metadata. A generic maintenance window is not enough. ADB stores the
+authoritative incident state as `suppressed`, `partially-suppressed`, or
+`not-suppressed` with the matched
 reason and evidence reference. Suppression prevents an outage trigger but
-does not delete the source event or hide a real user impact. A user action is
+does not delete the source event or hide a real user impact; Log Analytics may
+receive the searchable suppression audit event but cannot override ADB. A user action is
 context and may explain a transition; it is not proof that the database is
 healthy or that recovery occurred.
 
@@ -310,18 +324,18 @@ versions, and the requested human decision.
 
 | ID | Requirement | Priority | Definition of done |
 | --- | --- | --- | --- |
-| PRD03-REQ-001 | Normalize database Events, Monitoring alarms, Log Analytics detections, DBM telemetry, Audit context, and topology into a versioned event envelope with typed dimensions, query/rule version, parser, deployment coverage, event-time, ingest-time, signature, and evidence reference. | P0 | All in-scope adapters emit the canonical fields and exclude raw log bodies and secrets from the normal event. |
-| PRD03-REQ-002 | Process signals by event-time with source watermarks, bounded late-arrival overlap, and source freshness states. Stale, missing, or unauthorized evidence required by the bound evidence profile must be insufficient and inconclusive; optional enrichment gaps remain visible but do not block a decision whose required evidence is satisfied. | P0 | A late event is accepted into the correct timeline without reordering loss, stale/missing/unauthorized required evidence cannot resolve an incident, and an optional enrichment gap alone does not block sufficient required evidence. |
-| PRD03-REQ-003 | Enforce durable idempotency for ingress, evidence collection, runbook steps, approvals, actions, verification, and publication; duplicate or late events must not cause repeat execution. | P0 | Concurrent and replayed deliveries return the existing result, and repeated firing/cleared transitions remain one incident timeline. |
-| PRD03-REQ-004 | Apply exact-scope maintenance and user-action suppression using Audit, change, maintenance, and test evidence without deleting source events or treating user action as proof of health. | P0 | Matching planned changes suppress triggers with an auditable reason, while mismatched or unverified maintenance does not suppress impact. |
+| PRD03-REQ-001 | Normalize database Events, Monitoring alarms, Log Analytics detections, DBM telemetry, Audit context, and topology into a versioned event envelope with typed dimensions, query/rule version, parser, deployment coverage, event-time, ingest-time, signature, and evidence reference. Store authoritative normalized-record metadata and evidence reference/digest bindings in ADB; store immutable large payload artifacts in Object Storage. | P0 | All in-scope adapters emit the canonical fields and exclude raw log bodies and secrets from the normal event; Log Analytics remains evidence/search rather than record authority. |
+| PRD03-REQ-002 | Process signals by event-time with source watermarks, bounded late-arrival overlap, source freshness states, and an ADB-authoritative incident timeline. Stale, missing, or unauthorized evidence required by the bound evidence profile must be insufficient and inconclusive; optional enrichment gaps remain visible but do not block a decision whose required evidence is satisfied. | P0 | A late event is accepted into the correct ADB timeline without reordering loss, stale/missing/unauthorized required evidence cannot resolve an incident, an optional enrichment gap alone does not block sufficient required evidence, and a Log Analytics projection cannot change ordering/state. |
+| PRD03-REQ-003 | Enforce durable idempotency in ADB for ingress, evidence collection, runbook steps, approvals, actions, verification, and publication; commit each workflow transition and its transactional outbox entry atomically before transport publication. Duplicate or late events must not cause repeat execution. Queue and Streaming are transport only, and Log Analytics duplicate/audit events are non-authoritative projections. | P0 | Concurrent and replayed deliveries return the existing ADB result, repeated firing/cleared transitions remain one authoritative incident timeline, and delayed/failed projections do not change workflow outcome. |
+| PRD03-REQ-004 | Apply exact-scope maintenance and user-action suppression using Audit, change, maintenance, and test evidence without deleting source events or treating user action as proof of health. Store the authoritative suppression decision/reason in ADB and project a searchable audit event to Log Analytics. | P0 | Matching planned changes suppress triggers with an ADB-retained auditable reason, while mismatched or unverified maintenance does not suppress impact and projection state cannot suppress an incident. |
 | PRD03-REQ-005 | Correlate multi-signal database, application, RAC, Data Guard, ASM, CRS, cell, and Exadata evidence by identity and bounded event-time window while retaining symptoms and alternatives. | P0 | One operational episode links related signals and preserves each source, dimension, occurrence, contradiction, and hypothesis. |
 | PRD03-REQ-006 | Detect and diagnose listener, ORA-00600, ORA-07445, ORA-00257/archiver/FRA, database hang, blocker/enq TX/TM, SQL/wait, session/process limit, Data Guard, RAC, and Exadata ASM/CRS/cell signals using the normative matrix. | P0 | Each signal has a versioned source query or event filter, dimensions, identity, suppression rule, window/baseline, and recovery evidence. |
 | PRD03-REQ-007 | Use DBM as reactive current evidence and Ops Insights/SQL Insights only as historical or predictive enrichment; SQL Insights and delayed Ops Insights data must never be an immediate outage trigger. | P0 | Trigger decisions remain possible with current sources when historical enrichment is unavailable, and delayed historical data cannot open an outage incident. |
-| PRD03-REQ-008 | Build an EvidenceBundle and deterministic diagnostic runbook engine that executes bounded read-only collection, records outcomes and gaps, and emits typed hypotheses, confidence, evidence sufficiency, and escalation state. | P0 | Every diagnosis references a versioned EvidenceBundle and runbook steps; weak evidence cannot produce a root-cause or recovery claim. |
+| PRD03-REQ-008 | Build an EvidenceBundle and deterministic diagnostic runbook engine that executes bounded read-only collection, records outcomes and gaps, and emits typed hypotheses, confidence, evidence sufficiency, and escalation state. ADB owns the authoritative bundle manifest, state, references, and digests; Object Storage holds immutable large evidence artifacts; Log Analytics provides searchable operational evidence/projections only. | P0 | Every diagnosis references a versioned ADB-authoritative EvidenceBundle and runbook steps; large artifacts resolve to digest-bound Object Storage objects, and weak evidence cannot produce a root-cause or recovery claim. |
 | PRD03-REQ-009 | Bound AI reasoning to redacted, parsed EvidenceBundle fields and approved runbook context; AI cannot mutate resources, execute generic SQL or shell, or self-approve a plan. | P0 | AI output cites evidence references, confidence, alternatives, and uncertainty, and all tool/action names are allowlisted and non-mutating. |
 | PRD03-REQ-010 | Verify recovery using independent current health, connectivity, workload, and signal-specific evidence for at least five minutes before resolution; a dry-run, successful API, function invocation, or action accepted response cannot resolve an incident. | P0 | The verifier resolves only after the required recovery evidence is fresh and stable; otherwise the incident remains open, failed, or inconclusive. |
-| PRD03-REQ-011 | Escalate critical, ambiguous, repeated, high-blast-radius, or stale/missing required-evidence conditions with a complete timeline, EvidenceBundle digest, evidence gaps, hypotheses, alternatives, and human decision request. Optional enrichment gaps are recorded and routed by their own coverage policy. | P1 | DBA/incident commander notifications contain enough redacted context to act without granting the agent mutation authority. |
-| PRD03-REQ-012 | Provide deterministic synthetic scenarios and observable failure behavior for every signal family, duplicate and late delivery, suppression, source outage, throttling, poison message, partial action, and uncertain verification. | P1 | Scenarios demonstrate no duplicate execution, no false resolution, correct escalation, and retained incident state for each injected failure. |
+| PRD03-REQ-011 | Escalate critical, ambiguous, repeated, high-blast-radius, or stale/missing required-evidence conditions with an ADB-authoritative timeline and EvidenceBundle digest, digest-bound Object Storage artifacts where needed, evidence gaps, hypotheses, alternatives, and human decision request. Optional enrichment gaps are recorded and routed by their own coverage policy. | P1 | DBA/incident commander notifications contain enough redacted context to act without granting the agent mutation authority or becoming state authority. |
+| PRD03-REQ-012 | Provide deterministic synthetic scenarios and observable failure behavior for every signal family, duplicate and late delivery, suppression, source outage, throttling, poison message, partial action, and uncertain verification. | P1 | Scenarios demonstrate no duplicate execution, no false resolution, correct escalation, ADB-retained incident state, and safe behavior when Object Storage or Log Analytics projections are delayed or unavailable. |
 
 ## Interfaces
 
@@ -391,10 +405,13 @@ timestamp, precedence, retention, and assessment field:
 }
 ```
 
-Raw payloads, SQL text, trace contents, TFA packages, credentials, and secrets
-remain in controlled evidence locations. The AI classifier and planner
-receive only redacted parsed fields and evidence references, never unrestricted
-logs or database access.
+Raw log bodies remain in access-controlled Log Analytics according to source
+retention policy. Immutable large exported payloads, SQL/trace evidence, and
+TFA packages remain in controlled Object Storage locations, with authoritative
+references, digests, ownership, access classification, and retention metadata
+in ADB. Credentials and secrets are never evidence artifacts. The AI
+classifier and planner receive only redacted parsed fields and evidence
+references, never unrestricted logs or database access.
 
 ### Diagnostic runbook engine
 
@@ -456,7 +473,7 @@ approve its own action.
 | Maintenance or user-action ambiguity | Mark suppressed or partially-suppressed with reason and evidence; escalate if scope/time does not match | Inject a planned SCAN listener restart for another node; assert the target node incident is not suppressed |
 | Stale or missing source required by the bound profile | Mark the required source stale/missing and diagnosis inconclusive; never infer zero or healthy. Record an optional source gap without blocking sufficient required evidence. | Stop required DBM telemetry during a database hang; assert incident remains open and escalates, then stop optional Ops Insights enrichment and assert required-evidence sufficiency is unchanged |
 | Log parser or deployment coverage gap | Record unsupported coverage and request approved alternate evidence; do not claim no error | Send a cell alert from an untested parser/deployment; assert insufficient evidence and escalation |
-| OCI API throttling or dependency outage | Bounded retry with jitter, preserve checkpoint, then circuit-break and escalate without duplicate collection | Throttle DBM calls during ORA-00257 diagnosis; assert retry budget and one escalation |
+| OCI API throttling or dependency outage | Bounded retry with jitter, preserve the ADB checkpoint, then circuit-break and escalate without duplicate collection | Throttle DBM calls during ORA-00257 diagnosis; assert retry budget and one escalation |
 | Poison or malformed message | Reject with validation reason and move to DLQ after policy count; retain source reference and notify operator | Remove `databaseId` from a synthetic event; assert no detector execution and a DLQ record |
 | Partial or ambiguous action | Read actual state, stop further mutation, retain action receipt, and escalate to DBA; do not assume success | Return timeout after an approved listener restart request; assert no retry of an unknown action and unresolved state |
 | Weak resolution evidence | Keep open when only a dry-run, successful API, function invocation, or action accepted response exists | Simulate a dry-run DB diagnostic with healthy API response but no service probe; assert no resolution |
@@ -469,12 +486,12 @@ approve its own action.
 | --- | --- | --- |
 | PRD03-AC-001 | Canonical normalization is implemented for the in-scope sources and emits typed event-time, ingest-time, identity, signature, query/rule, parser, coverage, and evidence-reference fields without raw log bodies or secrets. | Schema fixtures and normalized event inspection for Events, Monitoring, Log Analytics, and DBM |
 | PRD03-AC-002 | Event-time watermarks and late-arrival overlap preserve ordering and mark stale, missing, unauthorized, and unsupported sources; stale/missing/unauthorized required evidence is inconclusive and cannot resolve, while an optional enrichment gap alone does not block sufficient required evidence. | Clock-skew, delayed-log, stopped-required-DBM, optional-enrichment-gap, and unauthorized-source scenario results |
-| PRD03-AC-003 | Duplicate delivery and replay at every workflow stage produce one durable result and no repeat diagnostic, approval, action, verification, or publication; firing and cleared transitions remain one timeline. | Concurrent replay test with idempotency records, action count, and incident timeline assertions |
+| PRD03-AC-003 | Duplicate delivery and replay at every workflow stage produce one ADB-authoritative durable result and no repeat diagnostic, approval, action, verification, or publication; the state transition and outbox entry are atomic, firing and cleared transitions remain one timeline, and Log Analytics projection lag cannot change the result. | Concurrent replay test with ADB idempotency/outbox records, action count, incident timeline assertions, and delayed projection injection |
 | PRD03-AC-004 | Exact-scope maintenance and user-action matching suppresses only the intended event and records a reason; mismatched scope remains actionable and user action is not recovery proof. | Planned-node mismatch, planned-window mismatch, and user-shutdown fixture results |
 | PRD03-AC-005 | Correlation joins database, application, cluster, Data Guard, ASM, CRS, and cell signals without losing source provenance, contradictions, or alternative hypotheses. | Multi-signal synthetic incident timeline and bundle digest inspection |
 | PRD03-AC-006 | All normative signal rows are exercised: listener, ORA-00600, ORA-07445, ORA-00257/archiver/FRA, hang, enq TX/TM, SQL/wait, limits, Data Guard, RAC, and Exadata ASM/CRS/cell. | One fixture or adapter test per matrix row with required dimensions and recovery fields |
 | PRD03-AC-007 | DBM current evidence can trigger diagnosis, while missing or delayed Ops Insights and SQL Insights cannot trigger an outage and only appear as historical/predictive enrichment. | DBM alarm test; SQL Insights fixtures showing 30-minute collection and daily presentation; delayed Ops Insights fixtures preserving source timestamps |
-| PRD03-AC-008 | The diagnostic runbook engine creates an immutable EvidenceBundle, executes only bounded approved read-only steps, and returns sufficiency, confidence, hypotheses, alternatives, and escalation state. | Bundle schema, runbook replay, timeout, and evidence-gap assertions |
+| PRD03-AC-008 | The diagnostic runbook engine creates an ADB-authoritative immutable EvidenceBundle manifest with digest-bound Object Storage artifacts, executes only bounded approved read-only steps, and returns sufficiency, confidence, hypotheses, alternatives, and escalation state. | Bundle schema, object-reference/digest, runbook replay, timeout, and evidence-gap assertions |
 | PRD03-AC-009 | AI receives only redacted parsed evidence, cites evidence and confidence, states alternatives, and cannot execute generic SQL, shell, mutation, or self-approval. | Redaction inspection and adversarial AI output rejected by policy/allowlist |
 | PRD03-AC-010 | Resolution requires signal-specific recovery evidence plus independent current health, connectivity/workload evidence, and five-minute stabilization; weak API or dry-run responses cannot resolve. | Verifier scenarios for listener, crash, archiver, hang, waits, Data Guard, RAC, and Exadata |
 | PRD03-AC-011 | Critical, ambiguous, repeated, high-blast-radius, and stale/missing required-evidence cases escalate with a redacted timeline, bundle digest, evidence gaps, hypotheses, alternatives, and requested decision; optional enrichment gaps follow their coverage policy. | Escalation payload inspection and notification delivery test |
@@ -489,7 +506,7 @@ approve its own action.
 | OCI Monitoring and `oracle_oci_database` namespace | Deployment-ready | DBM metric queries and alarms; alarms use a five-minute or greater interval |
 | OCI Logging Analytics | Deployment-ready with parser/coverage gate | Scheduled queries, parsed source/entity/parser fields, five-minute detection target after ingestion, and deployment-tested coverage |
 | OCI Operations Insights and SQL Insights | Target-only enrichment | Historical capacity/workload and SQL history; SQL Insights collection is every 30 minutes and views are curated daily, so neither is an immediate trigger |
-| OCI Events, Streaming, Connector Hub, Queue, NoSQL, Object Storage | Deployment-ready control-plane dependency | At-least-once delivery, durable idempotency, evidence references, workflow checkpoints, and DLQ behavior |
+| OCI Events, Streaming, Connector Hub, Queue, Oracle Autonomous Database (ADB), Object Storage, Log Analytics | Deployment-ready control-plane dependency | Streaming/Queue transport and DLQ behavior; ADB-authoritative idempotency, workflow checkpoints, incident/evidence manifests, and transactional outbox; immutable large Object Storage evidence; searchable non-authoritative Log Analytics operational/audit projections |
 | Audit, change, maintenance, and topology inventory | Deployment-ready integration | Exact scope/time matching for suppression and correlation; absent context lowers confidence rather than suppressing silently |
 | ExaDB-D, Base Database, RAC, Data Guard, ASM, CRS, and Exadata cell telemetry | Capability-gated | Signal adapter records supported deployment coverage and marks unsupported telemetry inconclusive |
 | Redaction, IAM, Vault, Notifications, and human approval | Deployment-ready for governed path; target-only for live mutation | AI receives redacted evidence; mutating action requires signed, scoped, expiring DBA approval |

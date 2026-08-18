@@ -12,6 +12,29 @@ from typing import Callable, Protocol
 from .models import WorkflowResult, _redact_sensitive
 
 
+# A production workflow backend must support the terminal replay/lease methods
+# plus the two governed-approval checkpoint operations. This is a shape check,
+# not evidence that a live adapter or database connection exists.
+CONDITIONAL_WORKFLOW_BACKEND_METHODS = (
+    "conditional_reserve",
+    "conditional_get",
+    "conditional_renew",
+    "conditional_put",
+    "conditional_release",
+    "conditional_pending_checkpoint",
+    "conditional_claim_pending",
+)
+
+
+def has_complete_conditional_workflow_backend(backend: object) -> bool:
+    """Return whether an injected object exposes the complete workflow port."""
+
+    return all(
+        callable(getattr(backend, name, None))
+        for name in CONDITIONAL_WORKFLOW_BACKEND_METHODS
+    )
+
+
 class WorkflowInProgress(RuntimeError):
     pass
 
@@ -53,8 +76,8 @@ class WorkflowScope:
                 raise ValueError(f"{name} contains an invalid control character")
 
 
-def derive_idempotency_key(scope: WorkflowScope) -> str:
-    """Derive a deterministic, scope-bound replay key."""
+def derive_scope_digest(scope: WorkflowScope) -> str:
+    """Return the canonical full SHA-256 digest for a trusted workflow scope."""
 
     if not isinstance(scope, WorkflowScope):
         raise TypeError("scope must be a WorkflowScope")
@@ -71,7 +94,13 @@ def derive_idempotency_key(scope: WorkflowScope) -> str:
         len(part.encode("utf-8")).to_bytes(4, "big") + part.encode("utf-8")
         for part in parts
     )
-    digest = hashlib.sha256(canonical).hexdigest()
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def derive_idempotency_key(scope: WorkflowScope) -> str:
+    """Derive a deterministic, scope-bound replay key."""
+
+    digest = derive_scope_digest(scope)
     # Include tenancy and compartment in the visible key for operator
     # diagnostics; the digest binds all fields without delimiter ambiguity.
     return f"scope:{scope.tenant_id}:{scope.compartment_id}:{digest[:32]}"
@@ -740,7 +769,7 @@ class InMemoryWorkflowStore:
     """Compact replay guard for local tests and one warm Function container.
 
     The cache is not a durable workflow store. OCI deployments must replace it
-    with conditional NoSQL writes and Queue leases.
+    with a transactional conditional backend and Queue visibility leases.
     """
 
     def __init__(

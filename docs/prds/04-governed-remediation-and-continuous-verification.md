@@ -14,8 +14,9 @@ state, wrong keys, altered envelope metadata, and expired plans are rejected.
 This HMAC adapter does not provide durable anti-rollback state or a managed
 production signing identity. The slice deliberately has no grant issuance,
 approval, execution, verification, reconciliation, file, network, OCI, or
-Terraform side effect. Those later stages and durable production adapters
-remain target-only.
+Terraform side effect. Those later stages and the production ADB state/outbox,
+Object Storage artifact, and Log Analytics projection adapters remain
+target-only.
 
 ## Problem
 
@@ -34,8 +35,10 @@ recovery.
 
 The contract is intentionally stricter than the local demo. The local HMAC
 approval contract and dry-run/default-deny controls are implemented and tested
-locally. Live API Gateway callbacks, Vault-backed secrets, durable NoSQL nonce
-consumption, Queue workflow commands, live evidence adapters, and separate
+locally. Live API Gateway callbacks, Vault-backed secrets, durable ADB nonce,
+execution-marker, workflow-state, and transactional-outbox commits, Queue
+transport commands, Object Storage artifact persistence, Log Analytics
+operational/audit projections, live evidence adapters, and separate
 executor Functions are target-only until the deployment and tests prove them.
 
 ## Business value
@@ -60,7 +63,7 @@ executor Functions are target-only until the deployment and tests prove them.
 | DBA approver | Authenticates as an authorized DBA and approves one exact, bounded mutation for one incident and target before expiry; owns the operational risk decision. |
 | Service/application owner | Supplies business transaction probes, maintenance context, and impact confirmation; does not bypass the DBA approval contract. |
 | AIOps planner/evaluator | Produces and rejects candidate plans using evidence and policy; has no workload mutation IAM. |
-| Approval handler | Authenticates and validates the signed grant, consumes its nonce durably once, and publishes an approved command; cannot execute a workload action. |
+| Approval handler | Authenticates and validates the signed grant, consumes its nonce and execution marker durably once in the same ADB transaction as the outbox entry, and publishes an approved command from that outbox; cannot execute a workload action. |
 | Database action executor | Performs only an approved, allowlisted database action through a typed adapter and separate executor identity; cannot interpret arbitrary SQL or shell. |
 | Verification reconciler | Reads independent telemetry, reconciles actual state, and declares resolved, retry, rollback/compensation, or escalation; cannot mutate the workload. |
 | Platform/security owner | Versions policy, allowlists identities and resources, audits grants and actions, and blocks deployment until the target controls are proven. |
@@ -105,9 +108,10 @@ executor Functions are target-only until the deployment and tests prove them.
   Insights, topology, and database/service probe evidence.
 - Bounded listener recovery and FRA/archiver remediation examples with
   preconditions, compensating/rollback behavior, and blast-radius limits.
-- Signed, scoped, expiring approval, durable single-use nonce consumption,
-  action/parameter/resource allowlists, idempotency, reconciliation, and
-  verification evidence.
+- Signed, scoped, expiring approval, ADB-authoritative single-use nonce and
+  execution-marker consumption, transactional outbox, action/parameter/resource
+  allowlists, idempotency, reconciliation, immutable large Object Storage
+  evidence, searchable Log Analytics audit projections, and verification evidence.
 - Local demo status and a proof gate for moving from dry-run/reference design
   to live OCI execution.
 
@@ -115,13 +119,13 @@ executor Functions are target-only until the deployment and tests prove them.
 
 | Control | Status |
 | --- | --- |
-| Local HMAC grant signing and validation | The strict local execution gate re-verifies the raw signed envelope supplied to the call, compares exact detached request bindings, enforces approver/key allowlists and expiry, and atomically consumes both the nonce and a nonce-independent execution marker through an injected replay port. Managed signing, authenticated DBA identity, and a production durable replay adapter are not implemented. |
+| Local HMAC grant signing and validation | The strict local execution gate re-verifies the raw signed envelope supplied to the call, compares exact detached request bindings, enforces approver/key allowlists and expiry, and atomically consumes both the nonce and a nonce-independent execution marker through an injected replay port. Managed signing, authenticated DBA identity, and a production ADB replay/transactional-outbox adapter are not implemented. |
 | Local dry-run default, evaluator tri-state decision, and executor allowlist | The strict listener/archiver lane enforces typed parameters, exact action-specific preconditions, timeout, attempt limit, compensation, executor identity, and a default-deny execution gate. Execution remains simulation-only; no OCI mutation adapter is enabled. |
-| Local replay guard | Scoped idempotency, conditional leases, fencing tokens, and reconstructed-store replay are implemented behind injected local ports. The PRD03-to-PRD04 planner uses snapshot schema 1.1, stable diagnosis/plan-identity input binding, original-window replay, explicit expiry denial, and purpose-bound local HMAC snapshot authentication. A valid older signed snapshot can still be replayed before expiry because monotonic durable generations are not implemented. Authenticated durable adapters for OCI Queue/NoSQL/DLQ and managed-key snapshot verification are not implemented. |
-| Local normalization and serialization | Shared recursive credential/content redaction, pointer-only persistence, payload limits, and adversarial fixtures are implemented. Production provenance and service-authentication adapters are not implemented. |
+| Local replay guard | Scoped idempotency, conditional leases, fencing tokens, and reconstructed-store replay are implemented behind injected local ports. The PRD03-to-PRD04 planner uses snapshot schema 1.1, stable diagnosis/plan-identity input binding, original-window replay, explicit expiry denial, and purpose-bound local HMAC snapshot authentication. A valid older signed snapshot can still be replayed before expiry because monotonic durable generations are not implemented. The authenticated ADB state/outbox adapter, Queue/DLQ transport adapters, and managed-key snapshot verification are not implemented. |
+| Local normalization and serialization | Shared recursive credential/content redaction, pointer-only persistence, payload limits, and adversarial fixtures are implemented. Production provenance, ADB reference/digest metadata, Object Storage artifact, Log Analytics projection, and service-authentication adapters are not implemented. |
 | Local ingress trust and event freshness | Exact local trust scope, explicit fixture provenance, and injected trusted-clock age checks are implemented. The fixture authority is not a production identity provider. |
 | Local verifier | Canonical profiles for compute scaling, listener restart, and archiver remediation enforce exact target/action/execution scope, permitted independent sources and actors, post-action ordering, trusted-clock freshness, and a shared 300-second observation window. Providers remain deterministic local fixtures; live OCI evidence adapters are not implemented. |
-| Live API Gateway approval ingress, Vault secret retrieval, NoSQL workflow/checkpoint/nonce persistence, Queue retries/DLQ, live evidence collectors, and durable reconciliation | Target-only; deployment-ready only after integration and failure testing proves the contract. |
+| Live API Gateway approval ingress, Vault secret retrieval, ADB workflow/checkpoint/nonce/execution-marker/reconciliation and transactional-outbox persistence, Queue retries/DLQ transport, Object Storage artifacts, Log Analytics audit projections, and live evidence collectors | Target-only; deployment-ready only after integration and failure testing proves the contract. |
 | Separate planner, evaluator, approval-handler, database-executor, and verifier Functions | Logical target catalog only. Terraform deploys no combined Function or Connector while separate identities, restricted egress, and authenticated durable adapters remain undefined. |
 | Live mutating database actions | Disabled until approval, typed allowlists, rollback/compensation, audit, and five-minute independent verification are proven. |
 
@@ -131,16 +135,16 @@ executor Functions are target-only until the deployment and tests prove them.
 | --- | --- |
 | PRD04-REQ-001 | The workflow SHALL keep planner, evaluator, approval handler, database executor, and verifier as separate logical boundaries: planner proposes, evaluator decides, approval handler authorizes, executor mutates, and verifier observes/reconciles. Planner, evaluator, and verifier SHALL have no workload mutation IAM. |
 | PRD04-REQ-002 | Read-only diagnostics SHALL be runnable automatically when their source, query, time range, resource, and result size are allowlisted; diagnostics SHALL never be treated as a mutation or as resolution evidence. |
-| PRD04-REQ-003 | Every candidate mutation SHALL produce a versioned `RemediationPlan` with an incident ID, plan digest, required-evidence-profile ID and digest, exact action type, canonical parameters, target tenancy/compartment/resource/type, exact action-specific preconditions, expected outcome, blast-radius limit, timeout, retry limit, compensation/rollback plan, policy version, evidence references, issuance time when present, and expiry. The digest SHALL use the specified canonicalization and digest algorithm and SHALL omit only the `planDigest` field from its own input. |
+| PRD04-REQ-003 | Every candidate mutation SHALL produce a versioned `RemediationPlan` with an incident ID, plan digest, required-evidence-profile ID and digest, exact action type, canonical parameters, target tenancy/compartment/resource/type, exact action-specific preconditions, expected outcome, blast-radius limit, timeout, retry limit, compensation/rollback plan, policy version, evidence references, issuance time when present, and expiry. The digest SHALL use the specified canonicalization and digest algorithm and SHALL omit only the `planDigest` field from its own input. ADB SHALL store the authoritative plan, digest, policy binding, lifecycle state, and immutable Object Storage evidence references. |
 | PRD04-REQ-004 | The evaluator SHALL return `APPROVED`, `PENDING_APPROVAL`, or `REJECTED` using versioned policy and evidence; it SHALL have no IAM permission to execute, approve, or mutate any database, compute resource, network, storage resource, or configuration. |
-| PRD04-REQ-005 | Every mutating action SHALL require a signed, scoped, expiring `ApprovalGrant` from an authorized DBA bound to the incident, plan digest, required-evidence-profile ID and digest, exact action and parameters plus parameters digest, target resource, tenancy, compartment, policy version, approver identity, executor identity, execution generation, immutable signing-key version, single-use nonce, issuance time, and expiry. The grant SHALL identify its schema version, canonicalization, signature algorithm, and signature message type; signature input SHALL omit only the `signature` field. The nonce and nonce-independent execution marker SHALL be durably consumed with one atomic conditional write before execution. |
+| PRD04-REQ-005 | Every mutating action SHALL require a signed, scoped, expiring `ApprovalGrant` from an authorized DBA bound to the incident, plan digest, required-evidence-profile ID and digest, exact action and parameters plus parameters digest, target resource, tenancy, compartment, policy version, approver identity, executor identity, execution generation, immutable signing-key version, single-use nonce, issuance time, and expiry. The grant SHALL identify its schema version, canonicalization, signature algorithm, and signature message type; signature input SHALL omit only the `signature` field. The nonce, nonce-independent execution marker, authorization state, and outbox entry SHALL be durably consumed/committed in one atomic ADB transaction before execution. Queue delivery or a Log Analytics event SHALL never constitute consumption authority. |
 | PRD04-REQ-006 | The database executor SHALL use a separate identity and default-deny enforcement with independent action, parameter, and resource allowlists; it SHALL reject generic SQL, arbitrary SQL text, generic shell/OS command execution, unrecognized parameters, out-of-scope resources, missing grants, expired grants, and replayed execution keys. |
 | PRD04-REQ-007 | Listener recovery SHALL be limited to one named client or SCAN listener per approved execution, require listener/service-registration evidence, target identity and redundancy checks, one bounded attempt, a timeout, and a connection/service probe; failed recovery SHALL stop further attempts and escalate or apply only a declared safe compensation. |
 | PRD04-REQ-008 | FRA/archiver remediation SHALL require pre-action FRA utilization, archive-destination, redo-rate, backup/retention, transport, role, and alert-log evidence; exact destination/object/byte limits; no Data Guard role transition; and DBA approval. Session termination, database restart, Data Guard role transition, storage deletion, and configuration changes SHALL remain approval-required and MAY be escalation-only. |
 | PRD04-REQ-009 | Before diagnostic evidence collection and planning, the evidence correlator SHALL select and bind a versioned `requiredEvidenceProfile` from the registered target capabilities, canonical journey, and normalized incident source. The planner and evaluator SHALL validate the same profile ID and digest and SHALL NOT replace or weaken it. The verifier SHALL return `RESOLVED` only when its required independent evidence passes for a continuous five-minute stabilization window: Database Management Full recovery/health or an explicitly approved provider-health fallback, a successful database or service probe, no continuing fresh matching Log Analytics signature when Log Analytics originated the detection or is eligible and named by the profile, and APM/business transaction recovery when instrumented. Stale or missing required telemetry SHALL be `INCONCLUSIVE`; unavailable optional enrichment SHALL be recorded but SHALL NOT block a profile that is otherwise satisfied. A target that cannot meet the profile is ineligible for live mutation and SHALL escalate. |
 | PRD04-REQ-010 | Dry-run output, a successful API response, Function invocation, or action-accepted receipt SHALL never resolve an incident and SHALL never serve alone as recovery evidence; partial execution SHALL first reconcile actual state, then perform bounded retry, declared rollback/compensation, or escalation. |
-| PRD04-REQ-011 | The workflow SHALL make execution idempotent across duplicate, replayed, and late events using incident/step/execution keys, conditional durable state, single-use grants, and expiry; a duplicate or late event SHALL not repeat a mutation or reopen a completed step without a new evaluated plan and grant. |
-| PRD04-REQ-012 | The implementation SHALL emit an auditable record for plan, decision, grant, nonce consumption, executor identity, preconditions, action receipt, actual-state reconciliation, compensation/rollback, evidence timestamps/sources, and terminal outcome, and SHALL prove negative authorization, expired/replayed approval, partial evidence, shifted bottleneck, rollback, and deployment-readiness controls before enabling live mutation. |
+| PRD04-REQ-011 | The workflow SHALL make execution idempotent across duplicate, replayed, and late events using incident/step/execution keys, ADB conditional state, single-use grants, fencing generations, expiry, and an atomic transactional outbox; a duplicate or late event SHALL not repeat a mutation or reopen a completed step without a new evaluated plan and grant. Queue and Streaming SHALL remain transport only, and Log Analytics SHALL remain a non-authoritative searchable projection. |
+| PRD04-REQ-012 | The implementation SHALL commit the authoritative record for plan, decision, grant, nonce/execution-marker consumption, executor identity, preconditions, action receipt, actual-state reconciliation, compensation/rollback, evidence timestamps/sources, and terminal outcome in ADB. Immutable large proof/evidence artifacts SHALL reside in Object Storage with references/digests in ADB, and searchable operational/audit events SHALL be projected to Log Analytics only after the ADB commit. The implementation SHALL prove negative authorization, expired/replayed approval, partial evidence, shifted bottleneck, rollback, projection delay/failure, and deployment-readiness controls before enabling live mutation. |
 
 ## Interfaces
 
@@ -150,8 +154,8 @@ executor Functions are target-only until the deployment and tests prove them.
 | --- | --- | --- | --- |
 | Planner | Detection, evidence references, resource identity, approved runbook catalog, policy context | Candidate `RemediationPlan` and digest | Approve, sign, consume a nonce, call mutating APIs, run arbitrary SQL/shell, or widen scope beyond evidence. |
 | Evaluator | Candidate plan, evidence freshness, topology, policy version, current incident state | Decision plus reasons, required approval, expiry policy, and policy version | Execute, create an approval grant, or treat model/planner output as authorization. |
-| Approval handler | Authenticated DBA response, serialized plan digest, `ApprovalGrant`, incident state | Accepted/rejected approval event and durable nonce-consumption record | Execute a database action or accept a grant with altered fields. |
-| Database executor | Approved command, exact plan, durable authorization, target resource state | Action receipt, pre/post state, actual-state reconciliation, and verification command | Use generic SQL/shell, discover new targets, exceed limits, or substitute an action/parameter. |
+| Approval handler | Authenticated DBA response, serialized plan digest, `ApprovalGrant`, ADB incident/authorization state | Accepted/rejected approval event plus ADB-authoritative nonce/execution-marker consumption and transactional outbox record | Execute a database action, accept a grant with altered fields, or use Queue/Log Analytics as authorization authority. |
+| Database executor | Approved command, exact plan, ADB-authoritative durable authorization, target resource state | ADB action receipt/pre/post/reconciliation state, Object Storage reference for any large artifact, and verification command | Use generic SQL/shell, discover new targets, exceed limits, substitute an action/parameter, or treat an audit projection as authorization. |
 | Verifier | Read-only telemetry and probes, action receipt, plan expected outcome, stabilization clock | `VerificationResult` and next state: `RESOLVED`, `INCONCLUSIVE`, `RETRY`, `ROLLBACK`, or `ESCALATE` | Mutate the workload, rely on executor success, or resolve on one source. |
 
 ### `RemediationPlan`
@@ -220,7 +224,8 @@ OCI Key Management `RAW` signing plus an immutable key-version OCID without
 weakening or renaming any scope binding. The approval handler authenticates the
 DBA identity through the deployment's identity boundary, verifies the
 signature, exact plan digest, and parameter digest, checks scope and expiry,
-and atomically changes the nonce from unused to consumed in durable state. A
+and atomically changes the nonce and execution marker from unused to consumed
+in the same ADB transaction as the authorization state and outbox entry. A
 nonce is never reusable, including after a failed or timed-out execution.
 
 ```json
@@ -276,6 +281,9 @@ with exactly `resolved`, `confidence`, `checks`, and `follow_up`. It is not an
 auditable production artifact and does not claim live OCI observations. A
 target deployment may additionally emit the richer artifact below, but that
 artifact is target-only design work and is not implemented by this repository.
+Its authoritative status, bindings, and artifact reference belong in ADB; a
+large immutable proof body belongs in Object Storage, and a searchable summary
+may be projected to Log Analytics only after the ADB commit.
 
 Local shape:
 
@@ -366,14 +374,14 @@ uses the same contract through its own typed provider adapter.
 | Required telemetry is missing, stale, or contradictory | Mark verification `INCONCLUSIVE`, retain the incident open, and collect fresh evidence or escalate. Record unavailable optional enrichment without blocking an otherwise satisfied profile. |
 | Negative authorization or modified grant | Reject before execution, record the reason, and do not consume a valid different grant or attempt a mutation. |
 | Expired or replayed grant/nonce | Reject; a consumed nonce remains consumed. Re-evaluate and obtain a new grant for any later attempt. |
-| Duplicate or late event | Return the existing checkpoint or record a late observation; never repeat a mutation. |
+| Duplicate or late event | Return the existing ADB checkpoint or record a late observation in ADB and project it to Log Analytics; never repeat a mutation. |
 | API accepted but resource unchanged | Reconcile actual state; classify as failed and use bounded retry, compensation/rollback, or escalation. |
-| Function timeout or Queue redelivery | Use durable lease/checkpoint state and execution key; retry only the current bounded step. |
+| Function timeout or Queue redelivery | Use ADB-authoritative lease/checkpoint state, fencing generation, and execution key; retry only the current bounded step. Queue redelivery has no state authority. |
 | Partial listener/FRA execution | Stop at the blast-radius limit, read actual state, apply only declared compensation/rollback, and escalate if uncertain. |
 | Shifted bottleneck | If the original signal clears but a new resource, dependency, transaction, or database bottleneck appears, do not resolve; create a follow-on diagnosis/escalation with new evidence. |
 | Required verifier source outage | Treat the missing required source as inconclusive, continue observation within a bounded window, and escalate rather than infer success. An optional source outage remains a recorded coverage gap. |
 | Policy or allowlist drift | Reject the plan and require re-planning under the current policy version; never fall back to generic execution. |
-| Control-plane outage or backlog | Preserve the incident and grant state durably, alert through the independent notification path, and prevent unleased or expired work from executing. |
+| Control-plane outage or backlog | Preserve the incident, grant, lease, and outbox state durably in ADB, alert through the independent notification path, and prevent unleased or expired work from executing. Log Analytics or transport outage must not change the authoritative state. |
 
 ## Acceptance criteria
 
@@ -383,14 +391,14 @@ uses the same contract through its own typed provider adapter.
 | PRD04-AC-002 | A read-only listener, FRA, wait, and capacity diagnostic runs automatically with an allowlisted query/time/resource scope; the resulting incident remains unresolved when no corrective action and independent recovery evidence exist. |
 | PRD04-AC-003 | Serialized plan fixtures contain all required `RemediationPlan` fields and prove RFC 8785 UTF-8 canonicalization plus SHA-256 digesting after omitting only `planDigest`; changing any other permitted field changes the digest and invalidates the prior decision/grant, while the exact local 1.0 parser rejects unknown fields. |
 | PRD04-AC-004 | Negative authorization tests prove evaluator/planner/verifier cannot invoke a mutation, and a policy decision alone cannot authorize the executor. |
-| PRD04-AC-005 | Approval tests prove schema version, RFC 8785 canonicalization, signature algorithm and RAW message type, immutable signing-key version, incident, plan digest, required-evidence-profile ID/digest, exact action and parameters, RFC 8785/SHA-256 parameters digest, target resource, tenancy, compartment, policy, DBA identity, executor identity, execution generation, nonce, issuance time, and expiry are all checked. The signature input omits only `signature`; changing any other field invalidates it. The nonce and nonce-independent execution marker are atomically consumed once and cannot be replayed after success, failure, timeout, restart, or a second nonce for the same execution generation. |
+| PRD04-AC-005 | Approval tests prove schema version, RFC 8785 canonicalization, signature algorithm and RAW message type, immutable signing-key version, incident, plan digest, required-evidence-profile ID/digest, exact action and parameters, RFC 8785/SHA-256 parameters digest, target resource, tenancy, compartment, policy, DBA identity, executor identity, execution generation, nonce, issuance time, and expiry are all checked. The signature input omits only `signature`; changing any other field invalidates it. The nonce, nonce-independent execution marker, authorization state, and outbox entry are atomically committed once in ADB and cannot be replayed after success, failure, timeout, restart, or a second nonce for the same execution generation. |
 | PRD04-AC-006 | Executor tests reject generic SQL, generic shell, unknown actions, altered parameters, out-of-scope resources, missing approval, expired approval, and replayed execution keys; dry-run remains the default and logs no mutation. |
 | PRD04-AC-007 | A listener recovery test enforces one named listener, one attempt, preconditions, timeout, probe, and blast-radius cap; an unhealthy or partial result stops further attempts and records compensation or escalation. |
 | PRD04-AC-008 | FRA/archiver fixtures and integration tests require destination/FRA/redo/backup/transport/role evidence, exact limits, and approval; tests prove storage deletion, session termination, restart, role transition, and configuration changes cannot proceed without approval and may be routed to escalation-only. |
 | PRD04-AC-009 | A verifier fixture binds the pre-approved required evidence profile and resolves only after fresh Database Management or approved provider health, an independent database/service probe, every required Log Analytics gate, and APM/business transaction recovery when instrumented all pass continuously for 300 seconds after action completion. Stale or missing required telemetry, a profile mismatch, executor-supplied observations, partial evidence, and a shifted bottleneck return `INCONCLUSIVE` or `FAILED`; unavailable optional enrichment alone does not block success. |
 | PRD04-AC-010 | Tests prove dry-run, successful API response, Function invocation, and action-accepted receipt cannot resolve an incident; injected partial execution reconciles actual state and selects bounded retry, rollback/compensation, or escalation, including a rollback test for each live action adapter. |
-| PRD04-AC-011 | Duplicate, replayed, and late event tests show one logical execution per incident/step/execution key, no second action after nonce consumption, and no reopening of a resolved step without a new plan and grant. |
-| PRD04-AC-012 | An audit fixture contains plan, decision, raw signed grant, nonce/execution-marker consumption, identities, preconditions, receipts, actual state, verification observations, and terminal outcome. The proof package discloses the strict local 300-second fixture verifier, local-only default state backends, simulation-only execution, and missing live adapters, and blocks live API Gateway/Vault/NoSQL/Queue/separate-Function promotion until their integration, IAM, failure, and deployment-readiness tests pass. |
+| PRD04-AC-011 | Duplicate, replayed, and late event tests show one logical execution per incident/step/execution key, one ADB-authoritative result and outbox entry, no second action after nonce consumption, no reopening of a resolved step without a new plan and grant, and no state change caused by Queue/Streaming redelivery or Log Analytics projection lag. |
+| PRD04-AC-012 | An audit fixture contains the ADB-authoritative plan, decision, raw signed grant, nonce/execution-marker consumption, identities, preconditions, receipts, actual state, verification observations, terminal outcome, and outbox record; any large proof package is a digest-bound Object Storage artifact, and searchable audit events are Log Analytics projections. The proof package discloses the strict local 300-second fixture verifier, local-only default state backends, simulation-only execution, and missing live adapters, and blocks live API Gateway/Vault/ADB/Queue/Object Storage/Log Analytics/separate-Function promotion until their integration, IAM, failure, and deployment-readiness tests pass. |
 
 ## Dependencies
 
@@ -406,11 +414,16 @@ uses the same contract through its own typed provider adapter.
   the DBA identity and prevent callback tampering.
 - OCI Vault must provide signing material without exposing secrets to planner,
   evaluator, verifier, or general Function logs.
-- OCI NoSQL must durably store incidents, checkpoints, plan digests, grant
-  state, nonce consumption, leases, execution keys, and actual-state
-  reconciliation using conditional writes.
-- OCI Queue must provide bounded visibility timeout, retry, and dead-letter
-  behavior; late messages must be rejected by workflow state.
+- The existing Oracle Autonomous Database (ADB) must be the sole authoritative
+  transactional/control store for incidents, checkpoints, plan digests, grant
+  state, nonce and execution-marker consumption, leases/fencing generations,
+  execution keys, reconciliation, and the transactional outbox.
+- OCI Queue must provide transport-only bounded visibility timeout, retry, and
+  dead-letter behavior; late messages must be rejected by ADB workflow state.
+- Object Storage must retain immutable large proof/evidence artifacts whose
+  references and digests are authoritative in ADB. Log Analytics must receive
+  searchable operational/audit projections only and must never authorize or
+  sequence execution.
 - Separate OCI Functions, dynamic groups, and IAM policies must be deployed
   for approval handling, database execution, and verification, with no shared
   mutation identity.
@@ -426,8 +439,9 @@ uses the same contract through its own typed provider adapter.
 - 100 percent of mutating actions have a valid signed grant bound to the exact
   incident, plan digest, action, parameters, target, policy, DBA identity,
   nonce, expiry, and executor identity.
-- 100 percent of consumed nonces are durably single-use, including across
-  retries, Function restarts, duplicate delivery, and Queue redelivery.
+- 100 percent of consumed nonces are durably single-use in ADB, including
+  across retries, Function restarts, duplicate delivery, Queue redelivery, and
+  Log Analytics projection delay or failure.
 - 100 percent of resolved incidents have the four applicable independent
   evidence classes and a continuous five-minute stabilization record.
 - 0 successful generic SQL or generic shell executions through the executor;
@@ -442,7 +456,7 @@ uses the same contract through its own typed provider adapter.
 ## Out of scope
 
 - Enabling autonomous production mutation before live identity, approval,
-  durable state, rollback, and telemetry verification are proven.
+  ADB-backed durable state, rollback, and telemetry verification are proven.
 - Generic SQL consoles, arbitrary SQL strings, generic shell/OS execution,
   unrestricted scripts, or model-generated commands.
 - Automatic session termination, database restart, Data Guard role transition,

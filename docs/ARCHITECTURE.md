@@ -4,7 +4,8 @@
 > currently implements the local normalization, classification, planning,
 > tri-state evaluation, signed approval contract, executor allowlists, replay
 > guard, verification interface, and a bounded forecast-to-problem composition
-> path. Queue/NoSQL/Object Storage persistence, live OCI evidence queries,
+> path. ADB/Queue/Object Storage persistence, Log Analytics projections, live
+> OCI evidence queries,
 > separate Functions, and live remediation remain reference-design work. See
 > the README implementation-status matrix.
 
@@ -41,20 +42,36 @@ agent loop.
 
 ### Streaming and Queue have different responsibilities
 
-OCI Streaming is the immutable event journal used for decoupling, replay,
-fan-out, and third-party telemetry exchange. OCI Queue is the transactional
-work channel used for independently processed workflow commands, visibility
-timeouts, retries, and dead-letter handling.
+OCI Streaming is a retention-bound transport and replay stream used for
+decoupling, fan-out, and third-party telemetry exchange. OCI Queue is the work
+delivery channel used for independently processed workflow commands,
+visibility timeouts, retries, and dead-letter handling. Neither service is the
+transactional authority for workflow state.
 
 Connector Hub reads Streaming or Queue sources and invokes OCI Functions. Its
 delivery model is at least once, so every function must be idempotent.
 
 ### Durable state is external to OCI Functions
 
-OCI Functions are stateless compute units. OCI NoSQL Database stores incident
-state, idempotency records, policy versions, approval decisions, leases, and
-workflow checkpoints. Object Storage keeps larger immutable evidence packets,
-diagnostic bundles, action records, and RCA artifacts.
+OCI Functions are stateless compute units. An existing, separately governed
+Oracle Autonomous Database (ADB) is the sole authoritative store for mutable
+control state: incident and workflow state, idempotency results, policy and
+plan versions, approvals and nonce consumption, leases and fencing generations,
+action records, lifecycle versions, and the transactional outbox.
+
+Object Storage keeps immutable, content-addressed evidence bytes such as raw
+payloads, diagnostic bundles, verification proof, and RCA attachments. ADB
+stores each object's digest, locator, ownership, and retention metadata. Log
+Analytics stores searchable, redacted operational and audit projections after
+the ADB transaction commits; it is never consulted as the authority for a
+lease, idempotency result, approval, outbox status, or current lifecycle state.
+Queue and Streaming publish or deliver work only after that authoritative
+commit.
+
+The reference Terraform attaches to ADB by OCID and does not provision a
+database or receive administrator credentials. The versioned SQL migration in
+`infra/adb/migrations/` owns the control-state schema. Live ADB, Object Storage,
+and Log Analytics runtime adapters remain target-only.
 
 ### Execution is separated by trust boundary
 
@@ -95,7 +112,7 @@ The durable routing pattern is:
 ```text
 OCI alarms, events, logs, metrics, and partner signals
   -> OCI Events / Connector Hub / API Gateway
-  -> OCI Streaming event journal
+  -> OCI Streaming bounded-retention transport/replay stream
   -> Connector Hub
   -> event-normalizer Function
   -> OCI Queue work item
@@ -112,9 +129,11 @@ normalize -> correlate -> detect -> plan -> evaluate
           -> resolve, retry, roll back, or escalate
 ```
 
-Each transition writes a conditional checkpoint before publishing the next
-command. The [OCI Functions catalog](FUNCTION-CATALOG.md) defines ownership,
-service connections, IAM boundaries, and failure behavior.
+Each transition commits its conditional checkpoint and an outbox row in one
+ADB transaction. A separate publisher then sends the next Queue command and
+searchable Log Analytics projection without making either destination the
+state authority. The [OCI Functions catalog](FUNCTION-CATALOG.md) defines
+ownership, service connections, IAM boundaries, and failure behavior.
 
 ### Phase 4: Incident and problem management
 
@@ -193,7 +212,7 @@ evidence reference across the bundle. These are attested local policy claims,
 not live OCI principal or IAM verification.
 
 Workflow commands add `incidentId`, `step`, `attempt`, `policyVersion`,
-`expectedStateVersion`, and `expiresAt`. Consumers use conditional state
+`expectedStateVersion`, and `expiresAt`. Consumers use conditional ADB state
 updates so a redelivered command cannot execute an action twice.
 
 For OCI Monitoring, `dedupeKey` identifies the alarm or metric stream, not one
@@ -209,7 +228,7 @@ replay.
 
 ```text
 RECEIVED -> ENRICHING -> DETECTED -> PLANNED -> EVALUATED
-         -> AWAITING_APPROVAL -> APPROVED -> EXECUTING
+         -> PENDING_APPROVAL -> APPROVED -> EXECUTING
          -> VERIFYING -> RESOLVED
 
 Terminal alternatives: REJECTED, ESCALATED, FAILED, DEAD_LETTERED
@@ -218,6 +237,11 @@ Terminal alternatives: REJECTED, ESCALATED, FAILED, DEAD_LETTERED
 Only the state owner for a step may advance it. Invalid transitions are
 recorded and rejected. Approval tokens are single-use, bound to the incident,
 plan digest, action, resource, policy version, and expiry.
+
+`PENDING_APPROVAL` is the one canonical persisted workflow state and evaluator
+decision. The local executor's lowercase `awaiting_approval` value is only a
+non-authoritative result label and maps to `PENDING_APPROVAL`; it is not a
+second database lifecycle state.
 
 ## Resilience model
 
@@ -266,7 +290,7 @@ the detached execution request, and atomically consumes both its nonce and a
 nonce-independent incident/plan/action/resource/generation marker. Approval
 fields on a serialized decision are never authority. A deployed callback must
 authenticate the human through API Gateway or OIC, load signing material from
-Vault or KMS, and provide an authenticated conditional durable replay adapter.
+Vault or KMS, and provide an authenticated conditional ADB replay adapter.
 
 ## Third-party integration
 
@@ -283,4 +307,5 @@ payloads never bypass normalization, policy evaluation, or executor controls.
 - [Invoking OCI Functions from OCI services](https://docs.oracle.com/en-us/iaas/Content/Functions/Tasks/functionsintegratingwithother.htm)
 - [OCI Connector Hub](https://docs.oracle.com/en-us/iaas/Content/connector-hub/overview.htm)
 - [OCI Queue](https://docs.oracle.com/en-us/iaas/Content/queue/overview.htm)
+- [ADB-centered persistence decision](adr/0001-adb-centered-persistence.md)
 - [OCTO observability reference platform](https://github.com/adibirzu/octo-observability-demo)

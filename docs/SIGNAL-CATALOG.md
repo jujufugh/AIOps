@@ -89,7 +89,9 @@ service tag, trace context, and a bounded event-time window. The detector must:
    says the condition is operationally distinct.
 4. Keep infrastructure, database, and application symptoms linked without
    prematurely declaring one of them the root cause.
-5. Preserve the source payload and evidence references used for every decision.
+5. Preserve immutable source payload bytes in Object Storage, bind their digest
+   and locator to the authoritative decision in ADB, and emit only a redacted
+   searchable decision event to Log Analytics after commit.
 
 ## Verification requirements
 

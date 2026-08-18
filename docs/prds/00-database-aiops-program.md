@@ -20,10 +20,15 @@ The program needs a durable path from signal to evidence, diagnosis, decision,
 approval, action, verification, and problem learning. It must distinguish
 read-only diagnosis from mutating recovery, preserve evidence during failure,
 and avoid declaring recovery because an API call returned successfully.
+The existing Oracle Autonomous Database (ADB) is the authoritative
+transactional/control-state and outbox store; Object Storage holds immutable
+large evidence/artifacts; Log Analytics holds searchable operational/audit
+projections only; and Queue/Streaming remain transport only.
 
 The repository currently demonstrates the local safety contract and dry-run
 workflow. It does not yet provide live OCI evidence adapters, a production
-durable workflow backend, separate deployed Functions, or live remediation.
+ADB transactional/control-state and outbox adapter, separate deployed
+Functions, or live remediation.
 
 ## Business value
 
@@ -151,9 +156,10 @@ Every capability is labeled with one status:
   or validated as a live OCI capability.
 
 The current code is a local safety-contract/dry-run with injected conditional
-state and repository ports. Live OCI adapters and the production durable
-control plane are target-only. In particular, Queue command processing, NoSQL
-backend adapters, Object Storage evidence persistence, live
+state and repository ports. Live OCI adapters and the production ADB-backed
+control plane are target-only. In particular, Queue command processing, ADB
+transactional state and outbox adapters, Object Storage evidence persistence,
+Log Analytics operational/audit projection adapters, live
 Monitoring/APM/Database Management/Operations Insights queries, separate
 Function identities, and live remediation remain target-only until their
 integration and safety obligations are proven.
@@ -173,14 +179,14 @@ approval in the initial implementation.
 | --- | --- | --- | --- |
 | PRD00-REQ-001 | Establish a database-first target model with ExaDB-D primary and Base Database Service compatibility, including explicit capability and deployment coverage checks. | P0 | Target contract; local profile behavior may be implemented. |
 | PRD00-REQ-002 | Build Phase 1 observability foundation coverage for database health, listener, FRA and archiver, SQL and waits, ASM, CRS, cell, host, application, and topology evidence, classifying Log Analytics by source, entity, parser, freshness, and deployment coverage. | P0 | Live collectors target-only; local evidence contract implemented. |
-| PRD00-REQ-003 | Build Phase 2 detection and triggering through OCI Events, Monitoring, Log Analytics, Connector Hub, API Gateway, Streaming, the event normalizer, and Queue, preserving source identity, correlation, delivery idempotency, and notification fallback. | P0 | Local structural normalization, bounded content redaction, correlation, and scoped delivery replay contracts are implemented; authenticated OCI delivery, Queue, Connector, and notification routes are target-only. |
-| PRD00-REQ-004 | Implement the Phase 3 workflow contract with conditional checkpoints, leases, bounded retries, state transitions, approval gates, and separate database and compute executor trust boundaries. | P0 | Local conditional checkpoints, leases, monotonic fencing, restart reconstruction, and approval resume are implemented behind injected ports; production durable adapters and separate deployed identities are target-only. |
+| PRD00-REQ-003 | Build Phase 2 detection and triggering through OCI Events, Monitoring, Log Analytics, Connector Hub, API Gateway, Streaming, the event normalizer, and Queue, preserving source identity, correlation, delivery idempotency, and notification fallback. Delivery idempotency and the transactional outbox are authoritative in ADB; Streaming and Queue are transport only, and Log Analytics is a searchable operational projection only. | P0 | Local structural normalization, bounded content redaction, correlation, and scoped delivery replay contracts are implemented; authenticated OCI delivery, ADB, Queue, Connector, Log Analytics projection, and notification routes are target-only. |
+| PRD00-REQ-004 | Implement the Phase 3 workflow contract with ADB-authoritative conditional checkpoints, leases, fencing generations, bounded retries, state transitions, approval gates, and separate database and compute executor trust boundaries. | P0 | Local conditional checkpoints, leases, monotonic fencing, restart reconstruction, and approval resume are implemented behind injected ports; the production ADB adapter and separate deployed identities are target-only. |
 | PRD00-REQ-005 | Support the four primary user journeys with evidence-driven diagnosis, bounded plans, confidence and blast-radius rationale, and no recommendation based on a single wait name or unclassified log signal. | P0 | Deterministic local signals implemented; live evidence adapters target-only. |
-| PRD00-REQ-006 | Require policy evaluation and resource-bound, expiring, single-use approval for every mutating action, enforce executor allowlists independently, and keep A4 autonomy disabled. | P0 | Raw local HMAC grants, exact detached bindings, typed parameters, independent executor allowlists, and atomic nonce/execution-marker consumption are implemented; authenticated DBA identity, managed signing, production cross-instance replay, and deployed IAM are target-only. |
+| PRD00-REQ-006 | Require policy evaluation and resource-bound, expiring, single-use approval for every mutating action, enforce executor allowlists independently, keep A4 autonomy disabled, and atomically consume nonce/execution-marker state in ADB before execution. | P0 | Raw local HMAC grants, exact detached bindings, typed parameters, independent executor allowlists, and atomic nonce/execution-marker consumption are implemented; authenticated DBA identity, managed signing, the production ADB replay adapter, and deployed IAM are target-only. |
 | PRD00-REQ-007 | Require post-action verification and rollback or escalation behavior for every approved action against the bound required evidence profile, with incident-specific stabilization evidence and no success inferred from an accepted API request. Stale, missing, or unclassified required evidence is inconclusive; unavailable optional enrichment is recorded but does not block an otherwise satisfied profile. | P0 | Canonical local profiles for compute scaling, listener restart, and archiver remediation enforce independent, fresh, scope-bound evidence over 300 seconds; live telemetry, mutation, reconciliation, and rollback adapters are target-only. |
-| PRD00-REQ-008 | Protect trust boundaries and privacy through least-privilege IAM, Vault-backed secrets, private evidence storage, redacted operational logs, controlled retention, audit linkage, and exclusion of raw SQL, diagnostic bundles, credentials, and secrets from normal notifications. | P0 | Shared recursive key/content/credential redaction, pointer-only persistence, and bounded payloads are implemented locally; authenticated partner provenance, Vault/IAM, and private OCI storage controls are target-only. |
+| PRD00-REQ-008 | Protect trust boundaries and privacy through least-privilege IAM, Vault-backed secrets, immutable private Object Storage for large evidence, authoritative evidence references/digests in ADB, redacted Log Analytics operational/audit projections, controlled retention, audit linkage, and exclusion of raw SQL, diagnostic bundles, credentials, and secrets from normal notifications. | P0 | Shared recursive key/content/credential redaction, pointer-only persistence, and bounded payloads are implemented locally; authenticated partner provenance and live Vault/IAM/ADB/Object Storage/Log Analytics controls are target-only. |
 | PRD00-REQ-009 | Define test obligations for unit, contract, integration, resilience, security, and critical end-to-end validation, including duplicate delivery, poison messages, throttling, approval expiry, partial execution, uncertain verification, and ExaDB-D/Base Database compatibility. | P0 | Local tests cover the safety workflow; live integration and E2E tests target-only. |
-| PRD00-REQ-010 | Produce Phase 4 incident and problem-management records with stable identifiers, evidence and decision timelines, RCA hypotheses, recurrence signatures, KPI measurements, and reviewed feedback proposals that cannot self-promote. | P1 | Local incident-timeline, strict ProblemRecord/repository-port, lifecycle, forecast, and feedback-promotion contracts are implemented; production persistence, publication, KPI feeds, and curator adapters are target-only. |
+| PRD00-REQ-010 | Produce Phase 4 incident and problem-management records with stable identifiers, evidence and decision timelines, RCA hypotheses, recurrence signatures, KPI measurements, and reviewed feedback proposals that cannot self-promote. ADB is authoritative for records and lifecycle, Object Storage holds immutable large artifacts, and Log Analytics holds searchable operational/audit projections. | P1 | Local incident-timeline, strict ProblemRecord/repository-port, lifecycle, forecast, and feedback-promotion contracts are implemented; production ADB persistence, Object Storage artifacts, Log Analytics publication, KPI feeds, and curator adapters are target-only. |
 
 ## Interfaces
 
@@ -199,19 +205,23 @@ implementation PRDs; this program defines only their role and trust boundary.
 | LC-07 | `ProblemRecord` | Captures the incident timeline, RCA hypothesis, confidence, supporting evidence, recurrence signature, ownership, corrective recommendation, and review state. Feedback can propose changes but cannot promote policy or code automatically. |
 
 The target routing interfaces are OCI alarms, events, logs, metrics, and partner
-signals to OCI Events, Connector Hub, or API Gateway; OCI Streaming as the
-immutable event journal; OCI Functions as stateless processing units; OCI Queue
-as the transactional work channel; NoSQL as durable workflow state; Object
-Storage as immutable evidence storage; and Notifications, OIC, or controlled
-webhooks as supervisory publication paths. At-least-once delivery is expected,
-so each transition must be idempotent.
+signals to OCI Events, Connector Hub, or API Gateway; OCI Streaming as a
+retention-bounded transport and replay stream; OCI Functions as stateless
+processing units; and OCI Queue as the work-delivery, retry, and dead-letter
+channel. The existing Oracle Autonomous Database (ADB) is the sole
+transactional authority for workflow state and the outbox. Object Storage holds
+immutable large evidence and artifacts whose references and digests are stored
+in ADB. Log Analytics receives searchable operational and audit-event
+projections only. Notifications, OIC, or controlled webhooks remain supervisory
+publication paths. At-least-once delivery is expected, so each transition must
+be idempotent through an ADB conditional transaction.
 
 ## Failure modes
 
 | Failure mode | Required behavior |
 | --- | --- |
-| Duplicate event or command | Return the existing incident or checkpoint by idempotency key and prevent duplicate side effects. |
-| Function timeout or worker crash | Let visibility expire or lease timeout, then resume from the last conditional checkpoint with bounded retries. |
+| Duplicate event or command | Return the existing ADB-authoritative incident or checkpoint by idempotency key and prevent duplicate side effects. |
+| Function timeout or worker crash | Let Queue visibility or the ADB lease expire, then resume from the last ADB conditional checkpoint with bounded retries. |
 | Poison message or schema failure | Reject safely, retain the source reference, move to a dead-letter path after the configured delivery count, and notify an operator. |
 | OCI throttling or transient dependency failure | Use bounded exponential backoff with jitter, preserve the command, and open a circuit breaker when required. |
 | Required evidence is missing, stale, or unclassified | Do not trigger mutation; mark the bound profile incomplete or stale and escalate for collection or operator review. Record unavailable optional enrichment without blocking an otherwise satisfied required-evidence profile. |
@@ -228,8 +238,8 @@ so each transition must be idempotent.
 | --- | --- | --- |
 | PRD00-AC-001 | ExaDB-D is documented and tested as the primary target, and Base Database Service compatibility is represented by an explicit capability matrix rather than an assumed equivalence. | Target profile examples, compatibility checks, and a reviewable matrix. |
 | PRD00-AC-002 | Phase 1 evidence coverage identifies source, entity, parser, freshness, and deployment coverage for the four primary journeys, and Operations Insights is not used as an immediate outage trigger. | Evidence catalog and negative trigger tests. |
-| PRD00-AC-003 | Phase 2 routing preserves provider event identity, stable incident correlation, delivery idempotency, source payload references, and an independent notification fallback. | Route contract tests and duplicate-delivery evidence. |
-| PRD00-AC-004 | Phase 3 state transitions are conditional and resumable, with bounded leases and retries, and database and compute mutation permissions are separated. | State-machine, restart, lease, and IAM boundary tests. |
+| PRD00-AC-003 | Phase 2 routing preserves provider event identity, stable incident correlation, ADB-authoritative delivery idempotency and transactional outbox state, source payload references, transport-only Queue/Streaming behavior, non-authoritative Log Analytics projections, and an independent notification fallback. | Route contract tests and duplicate-delivery evidence. |
+| PRD00-AC-004 | Phase 3 state transitions are conditionally committed and resumable in ADB, with bounded leases and retries, and database and compute mutation permissions are separated. | State-machine, restart, lease, ADB transaction, and IAM boundary tests. |
 | PRD00-AC-005 | Listener outage, FRA or archiver pressure, SQL or wait diagnosis, and Exadata cell, ASM, or CRS diagnosis each produce an evidence-backed diagnosis and bounded next step. | Four journey fixtures, diagnostic evidence manifests, and rationale. |
 | PRD00-AC-006 | Every mutating plan is denied, held, or explicitly approved; executor-side allowlists, scope, expiry, and single-use authorization are enforced; A4 autonomy remains disabled. | Negative authorization, replay, expiry, and A4-disabled tests. |
 | PRD00-AC-007 | An action cannot reach resolved without every source required by the bound evidence profile passing across the configured stabilization window. Missing required evidence and ambiguous outcomes route to rollback or escalation; unavailable optional enrichment remains visible but does not block an otherwise satisfied profile. | Verification and failure-injection tests with required-source failures and optional-enrichment gaps. |
@@ -248,9 +258,12 @@ so each transition must be idempotent.
   surfaced as an evidence gap rather than treated as healthy.
 - Log Analytics source, entity, parser, freshness, and deployment coverage
   validation for database, ASM, CRS, cell, host, and application logs.
-- OCI Monitoring, Events, Connector Hub, Streaming, Queue, Functions, NoSQL,
-  Object Storage, Notifications, API Gateway or OIC, Resource Search, Audit,
-  IAM dynamic groups, and Vault.
+- OCI Monitoring, Events, Connector Hub, Streaming and Queue transport,
+  Functions, the existing Oracle Autonomous Database (ADB) for authoritative
+  transactional/control state and outbox, Object Storage for immutable large
+  evidence/artifacts, Log Analytics for searchable operational/audit
+  projections, Notifications, API Gateway or OIC, Resource Search, Audit, IAM
+  dynamic groups, and Vault.
 - Approved runbooks, policy versions, action allowlists, rollback definitions,
   stabilization windows, service objectives, and on-call escalation paths.
 - Test environments and fixtures that can exercise duplicate delivery,

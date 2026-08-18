@@ -67,7 +67,7 @@ class ApprovalService:
     """Signs and validates the local approval-resume contract.
 
     Production callbacks must obtain this secret from OCI Vault and persist
-    nonce consumption with a conditional NoSQL update.
+    nonce consumption with an atomic transactional update.
     """
 
     def __init__(
